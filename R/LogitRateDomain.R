@@ -13,6 +13,10 @@
 
 .coordination_validate_price_domain <- function(price_domain, demand, output,
                                                 conduct) {
+  if (is.null(price_domain)) {
+    return(if (identical(demand, "logit") && !isTRUE(output) &&
+               conduct %in% c("bertrand", "cournot")) "real" else "positive")
+  }
   price_domain <- .coordination_price_domain(price_domain)
   if (identical(price_domain, "real") &&
       (!identical(demand, "logit") || isTRUE(output) ||
@@ -86,7 +90,7 @@
   x
 }
 
-.coordination_real_quantity_state <- function(object, costs, owner,
+.coordination_logit_quantity_state <- function(object, costs, owner,
                                                strategic, subset,
                                                game = c("stackelberg",
                                                         "core_fringe")) {
@@ -95,10 +99,11 @@
   active <- which(subset)
   beta <- as.numeric(object@slopes$alpha)
   d <- as.numeric(object@slopes$meanval)
-  if (length(beta) != 1L || !is.finite(beta) || beta <= 0 ||
+  if (length(beta) != 1L || !is.finite(beta) ||
+      (if (object@output) beta >= 0 else beta <= 0) ||
       length(d) != n || any(!is.finite(d[active])) ||
       any(!is.finite(costs[active]))) {
-    stop("real input Logit requires finite positive beta and primitives")
+    stop("Logit Cournot requires a correctly signed slope and finite primitives")
   }
   groups <- split(active, as.character(owner[active]), drop = TRUE)
   firms <- names(groups)

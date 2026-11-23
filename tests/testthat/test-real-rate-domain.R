@@ -149,13 +149,28 @@ test_that("positive domain remains numerically unchanged and typed obstruction i
   expect_equal(implicit@pricePre, default@pricePre, tolerance = 2e-10)
   expect_equal(as.numeric(antitrust::CV(default)), as.numeric(antitrust::CV(implicit)),
                tolerance = 2e-10)
-  expect_identical(default@control.equ$price_domain, "positive")
+  expect_identical(default@control.equ$price_domain, "real")
   err <- tryCatch(
-    core_fringe_simulate(default, mcDelta = rep(-.999, 3)),
+    core_fringe_simulate(implicit, mcDelta = rep(-.999, 3)),
     error = function(e) e
   )
   expect_s3_class(err, "coordination_domain_obstruction")
   expect_identical(err$category, "positive_domain_obstruction")
   expect_identical(err$domain, "positive")
   expect_false(err$preMerger)
+})
+
+test_that("signed Cournot FOCs use the explicit post-merger active products", {
+  for (game in c("stackelberg", "core_fringe")) {
+    args <- list(prices = c(10,11,12), shares = c(.20,.15,.10),
+      ownerPre = c("A","B","C"), conduct = "cournot", output = FALSE,
+      alpha = 1.5, insideSize = 100)
+    args[[if (game == "stackelberg") "leadersPre" else "corePre"]] <- "A"
+    fit <- do.call(get(game), args)
+    active <- c(TRUE,FALSE,TRUE)
+    ans <- calcPrices(fit, FALSE, subset = active)
+    fit@subset <- active
+    expect_equal(ans, calcPrices(fit, FALSE), tolerance = 1e-8)
+    expect_true(is.na(ans[2]))
+  }
 })

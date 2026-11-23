@@ -270,10 +270,9 @@ stackelberg_logit_h <- function(shares, owner, leaders,
 #' @param weights Nonnegative calibration weights.
 #' @param alpha Optional positive absolute Logit price coefficient.
 #' @param gamma Optional CES elasticity, which must exceed one.
-#' @param price_domain Rate domain. The default `"positive"` retains the
-#'   existing equilibrium path. `"real"` is supported only for input Logit
-#'   Bertrand and Cournot games and permits finite zero or negative
-#'   counterfactual rates.
+#' @param price_domain Input Logit Bertrand and Cournot default to finite real counterfactual rates.
+#'   Set \code{price_domain = "positive"} to require positive rates.
+#'   Output markets and CES use the positive domain.
 #' @param control.slopes,control.equ Named calibration and equilibrium solver
 #'   controls. Set code{control.equ$implicitCheck = FALSE} to skip the
 #'   optional nested implicit equilibrium diagnostic while retaining all
@@ -291,7 +290,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
                         weights = rep(1, length(prices)), alpha = NULL,
                         gamma = NULL, control.slopes = list(),
                         control.equ = list(),
-                        price_domain = c("positive", "real"),
+                        price_domain = NULL,
                         revenueRetentionPre = rep(1, length(prices)),
                         revenueRetentionPost = revenueRetentionPre, ...) {
   ownerPostWasMissing <- missing(ownerPost)
@@ -622,23 +621,28 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
       candidate@control.equ, "real")
     return(.sk_price_root(candidate, preMerger, subset))
   }
+  .sk_cournot_firm_root(object, preMerger, subset)
+}
+
+.sk_cournot_firm_root <- function(object, preMerger, subset) {
   st <- .sk_state(object, preMerger, subset)
-  z <- .coordination_real_quantity_state(
+  z <- .coordination_logit_quantity_state(
     object, st$costs, st$owner, st$leaders, subset, game = "stackelberg"
   )
   p <- z$prices[subset]
   full <- st$prices
   full[subset] <- p
   tmp <- object
+  if (!preMerger) tmp@subset <- subset
   if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
   dollar <- as.numeric(calcMargins(tmp, preMerger = preMerger, level = TRUE))
-  price_foc <- p - st$costs[subset] + dollar[subset]
+  price_foc <- p - st$costs[subset] - (if (object@output) 1 else -1) * dollar[subset]
   if (any(!is.finite(price_foc)) || max(abs(price_foc)) > 2e-10) {
-    stop("Stackelberg real Logit Cournot price FOC exceeds tolerance")
+    stop("Stackelberg Logit Cournot price FOC exceeds tolerance")
   }
   diag <- stackelberg_residuals(tmp, preMerger)
   if (!is.finite(diag$max) || diag$max > 2e-7) {
-    stop("Stackelberg real Logit Cournot residual exceeds tolerance")
+    stop("Stackelberg Logit Cournot residual exceeds tolerance")
   }
   p
 }
@@ -777,6 +781,10 @@ setMethod("calcPrices", "StackelbergLogit", function(object, preMerger = TRUE,
     positive <- try(
       if (method == "implicit") {
         .sk_implicit_price_root(object, preMerger, subset)
+      } else if (object@conduct == "cournot") {
+        firm <- try(.sk_cournot_firm_root(object, preMerger, subset), silent = TRUE)
+        if (!inherits(firm, "try-error") && all(firm > 0)) firm else
+          .sk_price_root(object, preMerger, subset, ...)
       } else {
         .sk_price_root(object, preMerger, subset, ...)
       },

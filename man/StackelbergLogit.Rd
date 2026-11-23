@@ -31,7 +31,7 @@ stackelberg(prices, shares, margins = rep(NA_real_, length(prices)), ownerPre,
   priceStart = prices, labels = paste0("Prod", seq_along(prices)),
   weights = rep(1, length(prices)), alpha = NULL, gamma = NULL,
   control.slopes = list(), control.equ = list(),
-  price_domain = c("positive", "real"),
+  price_domain = NULL,
   revenueRetentionPre = rep(1, length(prices)),
   revenueRetentionPost = revenueRetentionPre, ...)
 stackelberg_followers(object, leaderActions, preMerger = TRUE, start = NULL,
@@ -77,11 +77,9 @@ stackelberg_simulate(object,
   \item{alpha}{Optional positive absolute Logit price coefficient.}
   \item{gamma}{Optional CES elasticity, strictly greater than one. If omitted,
     it is calibrated from all usable positive observed margins.}
-  \item{price_domain}{Rate domain. The default \code{"positive"} preserves
-    the positive-rate solvers. \code{"real"} supports input Logit Bertrand
-    and Cournot games with finite zero or negative counterfactual rates.
-    Output-market and CES real-domain combinations are rejected. Constructor
-    observations and remaining model-domain checks still apply.}
+  \item{price_domain}{Input Logit Bertrand and Cournot default to finite real counterfactual rates.
+Set \code{price_domain = "positive"} to require positive rates.
+Output markets and CES use the positive domain.}
   \item{weights}{Nonnegative product weights used by WLS calibration.}
   \item{control.slopes, control.equ}{Optional named solver-control lists.
     Set \code{control.equ$implicitCheck = FALSE} to skip the optional nested

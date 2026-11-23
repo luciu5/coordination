@@ -281,13 +281,14 @@ setClass(
     return(.cf_logit_root(candidate, preMerger, subset, start = start))
   }
   st <- .cf_state(object, preMerger, subset)
-  z <- .coordination_real_quantity_state(
+  z <- .coordination_logit_quantity_state(
     object, st$costs, st$owner, st$core, subset, game = "core_fringe"
   )
   p <- z$prices[subset]
   full <- st$prices
   full[subset] <- p
   tmp <- object
+  if (!preMerger) tmp@subset <- subset
   if (!.coordination_real_object(tmp)) {
     tmp@control.equ <- .coordination_set_price_domain(
       tmp@control.equ, "real"
@@ -451,7 +452,7 @@ core_fringe <- function(prices, shares, margins = rep(NA_real_, length(prices)),
                         priceStart = prices, labels = paste0("Prod", seq_along(prices)),
                         weights = rep(1, length(prices)), alpha = NULL, gamma = NULL,
                         control.slopes = list(), control.equ = list(),
-                        price_domain = c("positive", "real"),
+                        price_domain = NULL,
                         revenueRetentionPre = rep(1, length(prices)),
                         revenueRetentionPost = revenueRetentionPre, ...) {
   demand <- match.arg(demand); conduct <- match.arg(conduct); ownerPostMissing <- missing(ownerPost); corePostMissing <- missing(corePost)
@@ -460,7 +461,7 @@ core_fringe <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   .cf_constructor(demand, prices, shares, margins, ownerPre, ownerPost, corePre, corePost, conduct, output,
                   insideSize, normIndex, priceOutside, mcDelta, subset, priceStart, labels, weights, alpha, gamma,
                   control.slopes, control.equ, ownerPostMissing, corePostMissing,
-                  .coordination_price_domain(price_domain), list(...),
+                  price_domain, list(...),
                   revenueRetentionPre, revenueRetentionPost)
 }
 

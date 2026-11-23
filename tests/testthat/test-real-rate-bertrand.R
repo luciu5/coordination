@@ -49,7 +49,7 @@ test_that("positive input Logit Bertrand reports a signed-root obstruction", {
     constructor <- if (game == "core_fringe") core_fringe else stackelberg
     simulate_game <- if (game == "core_fringe")
       core_fringe_simulate else stackelberg_simulate
-    fit <- do.call(constructor, args)
+    fit <- do.call(constructor, c(args, list(price_domain = "positive")))
     err <- tryCatch(simulate_game(fit, mcDelta = rep(-.999, 4)),
                     error = identity)
     expect_s3_class(err, "coordination_domain_obstruction")

@@ -302,3 +302,20 @@ test_that("unsupported normalizations and control matrices are explicit", {
                            demand = "ces", gamma = 2, output = FALSE,
                            priceOutside = 2), "output markets only")
 })
+
+test_that("firm-level Cournot pricing preserves leader and follower FOCs after a portfolio merger", {
+  for (output in c(TRUE, FALSE)) {
+    fit <- stackelberg(prices = c(10,12,11,9), shares = c(.25,.20,.18,.17),
+      ownerPre = c("A","A","B","C"), leadersPre = "A", conduct = "cournot",
+      output = output, alpha = 1.5,
+      price_domain = "positive", insideSize = 100, control.equ = list(implicitCheck = FALSE))
+    result <- stackelberg_simulate(fit, ownerPost = c("AC","AC","B","AC"),
+      leadersPost = "AC", subset = c(TRUE,FALSE,TRUE,TRUE), mcDelta = c(-.05,0,-.02,0))
+    active <- result@subset
+    p <- .sk_cournot_firm_root(result, FALSE, active)
+    expect_equal(unname(p), unname(result@pricePost[active]), tolerance = 1e-8)
+    expect_equal(unname(p), unname(calcPrices(result, FALSE, method = "implicit")[active]),
+                 tolerance = 1e-6)
+    expect_lt(stackelberg_residuals(result, FALSE)$max, 2e-7)
+  }
+})
