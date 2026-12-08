@@ -103,3 +103,18 @@ test_that("a single-firm coalition sustains the ordinary price at equality", {
   expect_equal(s$Coord, s$Defect)
   expect_equal(s$Coord, s$Punish)
 })
+
+test_that("market size rescales each Grim payoff while exits change participation", {
+  factors <- c(.52, .52, .52, NA)
+  evaluate <- function(size) {
+    f <- fixture_bertrand(insideSize = size, ownerPost = c("AB","AB","C","D"),
+                          subset = c(TRUE, FALSE, TRUE, TRUE))
+    calcProducerSurplusGrimTrigger(f, 1:3, factors, preMerger = FALSE)
+  }
+  base <- evaluate(100)
+  larger <- evaluate(500)
+  expect_identical(rownames(base), c("Prod1", "Prod3"))
+  expect_identical(base$IC, larger$IC)
+  expect_equal(larger[c("Coord","Defect","Punish")],
+               5 * base[c("Coord","Defect","Punish")], tolerance = 1e-6)
+})
