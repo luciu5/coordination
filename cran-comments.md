@@ -1,13 +1,15 @@
 ## Local release preparation
 
-On Ubuntu 22.04.5 with R 4.6.2 and antitrust candidate 02492f2, ordinary
-R CMD check on the built source tarball completed with status OK. All three
-vignettes, examples, tests and the PDF manual ran. The local CRAN-style
-run with incoming checks disabled produced two notes. The host could not
-verify network time and the HTML Tidy executable was unavailable.
+coordination 0.1.0 was checked on Ubuntu 22.04.5, R 4.6.2, with antitrust
+0.99.43.9000 from candidate 02492f2. Ordinary R CMD check on the built
+source tarball finished with status OK. Examples, tests, all three vignettes
+and the PDF manual ran. The local CRAN-style check with incoming disabled
+finished with zero errors, zero warnings and two notes concerning network
+time and the unavailable HTML Tidy executable.
 
-Incoming feasibility was blocked by unavailable CRAN index hosts. The
-Windows, macOS and R-devel workflow configurations await execution. The
-published antitrust dependency must satisfy the minimum version before
-submission. Detailed economic benchmarks and check evidence are in the
-dated repository audit under artifacts/.
+The full incoming check stopped because the host could not resolve the
+CRAN index. Hosted Windows, macOS ARM and R-devel certification is pending.
+Submission also awaits a compatible published antitrust (minimum 0.99.43)
+and a clean-library check against that publication. The economic benchmarks,
+independent review and local check results are recorded in the December 7
+readiness repairs report under artifacts/.
