@@ -38,7 +38,7 @@ knitr::kable(result, digits = 3)
 ```
 
 `Coord`, `Defect` and `Punish` are single-period producer surplus in currency.
-`Discount` is a factor strictly between zero and one, not an interest rate.
+`Discount` is a factor in [0, 1), not an interest rate.
 All products of a participating firm need valid factors, including product 2
 although it was not listed as a coalition index. `IC` is a firm-portfolio
 comparison repeated on that firm's product rows, not an independent product
@@ -84,9 +84,9 @@ exact indifference boundary.
 
 ```{r portfolio-check, include=FALSE}
 stopifnot(all(portfolio_results$IC ==
-                (portfolio_results$repeated_game_gain > 0)),
+                (portfolio_results$repeated_game_gain >= 0)),
           any(!portfolio_results$IC[portfolio_results$discount == .05]),
-          all(portfolio_results$IC[portfolio_results$discount == .8]))
+          any(portfolio_results$IC[portfolio_results$discount == .8]))
 ```
 
 ## Calibration assumptions and limitations
@@ -99,10 +99,22 @@ an additional table.
 
 The simplified portfolio inequality above assumes a common factor within each
 firm. The API allows product-specific inputs; that general case must be
-interpreted using its actual discounted portfolio calculation. The current code
-uses a strict comparison in the pre state and a weak comparison in the post
-state at exact equality. This guide avoids equality and does not change that
-existing behavior.
+interpreted using its actual discounted portfolio calculation. Under weak incentive compatibility, indifference sustains cooperation in either state.
+When $D>P$, the critical common factor is $\delta_f^*=(D-C)/(D-P)$.
+Keep the original payoff inequality if the denominator is zero or negative.
+
+```{r grim-thresholds, fig.width=5, fig.height=3.2, fig.alt="Critical discount factors for firms A and B before and after their portfolio changes."}
+one <- subset(portfolio_results, discount == .8)
+threshold <- with(one, ifelse(defect > punish, (defect-coord)/(defect-punish), NA))
+barplot(threshold, names.arg = paste(one$state, one$firm),
+        ylab = "Critical discount factor", col = "steelblue")
+abline(h = .8, lty = 2)
+```
+
+At a discount factor of .8 firm B would deviate before the merger. After
+adding product 4 to its portfolio it prefers continued coordination.
+The deviation calculation holds its rivals' collusive prices fixed during
+the deviation period.
 
 The method dispatches on compatible antitrust Bertrand models, including several
 demand subclasses. Compatibility does not establish empirical adequacy or a

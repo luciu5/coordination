@@ -1,34 +1,18 @@
 # coordination
 
-`coordination` provides coordinated-effects models for merger analysis, built on
-the structural demand and cost calibration infrastructure in
-[`antitrust`](https://github.com/luciu5/antitrust). While `antitrust` provides
-the underlying demand systems and unilateral (non-coordinated) merger simulation
-machinery -- Logit, CES, Bertrand, Cournot, BLP, auctions, and bargaining --
-`coordination` adds models of coordinated conduct: firms setting prices above
-the unilateral competitive level and sustaining that outcome through repeated
-interaction.
+The package models how mergers change pricing incentives when firms can
+coordinate repeatedly, move sequentially or compete against an atomistic
+fringe. Demand, costs and ownership conventions build on the R package
+**antitrust**.
 
-This package currently implements two coordinated-effects models:
+## Development installation
 
-1. **Price Leadership Equilibrium (PLE)** -- a coordinating coalition prices
-   above Bertrand levels subject to incentive-compatibility (IC) constraints,
-   with a competitive fringe that best-responds.
-2. **Grim Trigger sustainability analysis** -- whether a coalition of firms
-   playing ordinary Bertrand can sustain collusive pricing in a repeated game.
-
-## Installation
-
-Run this in a fresh R session. The shared iovrse installer installs
-`coordination` with a compatible `antitrust` dependency.
+Install the compatible antitrust candidate before coordination.
 
 ```r
-source(url("https://raw.githubusercontent.com/luciu5/competitiontoolbox/master/tools/install_iovrse.R"))
-install_iovrse(packages = "coordination")
+remotes::install_github("luciu5/antitrust")
+remotes::install_github("luciu5/coordination")
 ```
-
-Use `install_iovrse()` for the complete cohort. Ordinary installation uses
-version-compatible packages; release certification is described separately below.
 
 ## Available games
 
@@ -67,7 +51,7 @@ data.frame(
 ```
 
 Read price changes relative to each product's fitted pre-merger price. The
-[role-games guide](vignettes/role-games.Rmd) explains the fringe assumption,
+[role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) explains the fringe assumption,
 explicit post-merger role IDs and equilibrium diagnostics.
 
 ## Task guides
@@ -77,19 +61,27 @@ An ordinary installation does not require a document builder.
 
 | Question | Guide |
 | --- | --- |
-| What do prices and margins identify about leadership? | [Prices, timing and identification](vignettes/price-leadership.Rmd) |
-| Can participating firms sustain coordination? | [Grim Trigger](vignettes/grim-trigger.Rmd) |
-| How do leader/core roles affect an ownership scenario? | [Noncooperative roles](vignettes/role-games.Rmd) |
+| What do prices and margins identify about leadership? | [Prices, timing and identification](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd) |
+| Can participating firms sustain coordination? | [Grim Trigger](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd) |
+| How do leader/core roles affect an ownership scenario? | [Noncooperative roles](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) |
 
-The PLE guide deliberately starts from the existing zero-supermarkup boundary:
-missing timing does not establish full incentive compatibility. Stackelberg and
-core-fringe are separate noncooperative games. Always qualify
-`coordination::stackelberg()` because antitrust exports a different namesake.
-Logit role games use unconditional quantity shares; CES uses unconditional revenue
-shares and inside expenditure. Input Logit Bertrand/Cournot can explicitly use
-`price_domain = "real"` for signed counterfactual rates; CES remains output-only.
+## Migrating from antitrust
 
-The [model reference](doc/coordination-model-reference.md) retains the longer
+Use `coordination::ple()` or `coordination::ple.blp()` for observed
+prices, shares and margins. For known Logit primitives use
+`coordination::ple_equilibrium()`. Fit ordinary Bertrand demand using
+`antitrust::logit()` and pass that object to
+`coordination::calcProducerSurplusGrimTrigger(fit, coalition, discount)`.
+Refit earlier leadership objects to obtain new regime payoffs. Both leadership
+constructors now use ordinary Bertrand reference prices and the same default
+leadership regime. Named discount factors refer to the original owner IDs.
+The worked guide reproduces a published positive-markup equilibrium.
+
+Qualify `coordination::stackelberg()` for a firm-role Logit/CES game.
+The legacy `antitrust::stackelberg()` has a different demand and conduct
+contract. Input Logit role games allow signed counterfactual rates by default.
+
+The [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md) retains the longer
 identification, portfolio and deterministic BLP notes. All teaching examples use
 public APIs and in-memory inputs; no Bayesian fitting toolchain is required.
 
@@ -103,5 +95,5 @@ the ordinary installation commands above.
 
 ## References
 
-Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model for
-coordinated effects in merger analysis."
+Mansley, Miller, Sheu and Weinberg (2023).
+[A Price Leadership Model for Merger Analysis](https://doi.org/10.1016/j.ijindorg.2023.102975).

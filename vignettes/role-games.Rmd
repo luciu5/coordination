@@ -96,6 +96,28 @@ stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
           coordination::core_fringe_residuals(core_merger, FALSE)$max < 1e-5)
 ```
 
+## How a follower response enters the leader condition
+
+Let $a_L,a_F$ be the vectors of leader and follower actions. For price
+competition these are prices. For Cournot they are quantities and inverse
+demand determines prices. If the follower profit first-order conditions
+are $F(a_F,a_L)=0$ and their own-action Jacobian is nonsingular, the response
+matrix is $R=-(\partial F/\partial a_F)^{-1}(\partial F/\partial a_L)$.
+Each row of `stackelberg_response()` corresponds to one follower product,
+each column to one leader product. The leader's marginal portfolio payoff
+adds the indirect term $R^T\nabla_F\pi_L$ to its direct derivative.
+With no followers that term disappears. With no leaders all firms play
+the simultaneous game.
+
+In the simultaneous price-setting core-fringe game, an atomistic seller takes
+the aggregate demand index as given. Its own condition is
+$q_j+(p_j-c_j)\partial q_j/\partial p_j=0$. For output Logit the
+perceived semi-elasticity is $-\lvert\alpha\rvert$ and the fringe
+markup is $1/\lvert\alpha\rvert$. For CES with elasticity $\gamma$
+the proportional markup is $1/\gamma$. All-core and all-fringe cases
+recover strategic simultaneous and monopolistically competitive behavior,
+respectively.
+
 ## CES changes share and size units
 
 CES uses unconditional **revenue shares**, inside **expenditure**, and a positive
@@ -113,7 +135,7 @@ antitrust::calcShares(ces_fit, revenue = TRUE)
 | Demand/market | Conduct | Price domain |
 |---|---|---|
 | Output Logit | Bertrand or Cournot | Positive |
-| Input Logit | Bertrand or Cournot | Positive, or explicit `price_domain = "real"` |
+| Input Logit | Bertrand or Cournot | Signed by default, or explicitly positive |
 | Output CES | Bertrand or Cournot | Positive |
 | Input CES | Unsupported | — |
 

@@ -1,4 +1,11 @@
 destination: .scratch/pkgdown
+template:
+  bootstrap: 5
+  math-rendering: mathjax
+home:
+  sidebar: false
+news:
+  cran_dates: false
 navbar:
   structure:
     left: [get_started, reference, articles]
@@ -14,3 +21,21 @@ articles:
   - price-leadership
   - grim-trigger
   - role-games
+reference:
+- title: Price leadership
+  contents:
+  - PriceLeadership-Functions
+  - ple_equilibrium
+  - leadership-results
+  - PriceLeadership-Classes
+- title: Repeated-game sustainability
+  contents: GrimTrigger-methods
+- title: Strategic leaders and followers
+  contents:
+  - StackelbergLogit
+  - stackelberg_logit_h
+  - stackelberg_ces_multipliers
+- title: Strategic core and atomistic fringe
+  contents: CoreFringe
+- title: Package overview
+  contents: coordination-package

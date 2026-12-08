@@ -6,41 +6,23 @@ guides. It documents existing behavior; it does not introduce new economic APIs.
 
 ## Price leadership and identification
 
-The framework follows Mansley, Miller, Sheu and Weinberg (2023), “A price leadership
-model for coordinated effects in merger analysis,” as cited in the public help.
-A coalition's leadership profit, deviation profit and Bertrand punishment profit
-enter firm-level slack
-
-\[
-g_f=(\pi_f^{PL}-\pi_f^D)+\frac{\delta_f}{1-\delta_f}(\pi_f^{PL}-\pi_f^B).
-\]
-
-Full IC requires g_f>=0 at valid supplied or identified timing. With unidentified
-timing, calcSlack warns and reports only the immediate payoff difference. The
-zero-supermarkup example in the starter is an identification boundary. It is not
-an independently validated demonstration of positive leadership or full IC.
-Supplying timing makes a scenario assumption; it does not turn that assumption
-into a calibrated estimate. Canonical firm identifiers used by timing outputs
-can differ from original character ownership labels; inspect the public ownership
-mapping before interpreting named timing parameters.
-
-The constructor stores prices solved in the constrained regime; calcPrices defaults
-to coordination. Always name the regime when comparing prices. The supermarkup
-method's reference differs between pre/post settings: existing tests explicitly
-cover a zero post unconstrained comparison. Do not interpret that zero as a generic
-finding that collusion is absent, or every observed/reference difference as a
-leadership supermarkup. Observed and fitted prices can differ after calibration.
+The [published PLE model](https://doi.org/10.1016/j.ijindorg.2023.102975)
+uses ordinary Bertrand prices under the firms' actual ownership as its
+reference. Leadership adds a common currency amount to coalition prices.
+Each deviator best responds with its entire portfolio against fixed rivals.
+Timing enters through the difference between leadership and punishment
+profits in all future periods. The price-leadership vignette reproduces
+Section 2.2 and shows how to distinguish binding common timing, lower
+bounds, and a zero-markup identification boundary.
 
 ## Grim Trigger portfolio comparison
 
 With a common factor delta in a firm portfolio, sum single-period coordinated,
 deviation and punishment profit as C,D,P. Continued coordination is preferred
-when C/(1-delta) exceeds D+delta*P/(1-delta). Full portfolios matter even when only
+when C/(1-delta) is at least D+delta*P/(1-delta). Full portfolios matter even when only
 some products appear in the coalition index. Product-level factors are processed
 inside the actual portfolio comparison; a scalar threshold must not be applied
-without its common-factor assumption. Current implementation uses strict IC in
-the pre state and weak IC in the post state at equality; toy sensitivity examples
-avoid exact indifference. isCollusion=TRUE changes the calibration assumption and
+without its common-factor assumption. isCollusion=TRUE changes the calibration assumption and
 recalculates demand/cost, not just an output label.
 
 ## Noncooperative roles and rate domains
@@ -69,7 +51,7 @@ promotion route.
 
 ## Deterministic BLP extension
 
-The existing README recipe uses public ple.blp and Gauss–Hermite integration, with
+This example uses public ple.blp and Gauss–Hermite integration, with
 pre-calibrated BLP parameters. The following code is an advanced recipe; the short
 PLE guide intentionally does not require it.
 
@@ -89,6 +71,7 @@ fit <- coordination::ple.blp(
 )
 ```
 
+Without a coalition margin this example assumes a zero pre-merger markup.
 Gauss–Hermite and supplied-node rules are deterministic. Monte Carlo integration
 requires explicit RNG/seed provenance; it is not needed by these teaching guides.
 No inference, HMC or bridge sampling is implied by a deterministic price solve.

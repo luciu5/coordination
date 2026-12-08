@@ -25,14 +25,18 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    name: R ${{ matrix.r }}
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} R ${{ matrix.r }}
     env:
       RELEASE_PIN_BUILD: ${{ (inputs.release_certification == true) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')) || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/'))) }}
     strategy:
       fail-fast: false
       matrix:
-        r: [release]
+        include:
+          - {os: ubuntu-latest, r: release}
+          - {os: ubuntu-latest, r: devel}
+          - {os: windows-latest, r: release}
+          - {os: macos-14, r: release}
 
     steps:
       - uses: actions/checkout@v4
@@ -57,23 +61,18 @@ jobs:
               echo "Release certification requires antitrust_release_sha as an explicit full 40-character SHA; branch refs such as main/refactor are not accepted." >&2
               exit 1
             fi
-            selected_ref="${ANTITRUST_RELEASE_SHA,,}"
+            selected_ref="$(printf '%s' "$ANTITRUST_RELEASE_SHA" | tr '[:upper:]' '[:lower:]')"
           elif [[ "$RELEASE_PIN_BUILD" == true ]]; then
-            selected_ref="$(Rscript --vanilla -e '
-              desc <- read.dcf("DESCRIPTION")[1L, ]
-              remote_field <- desc[["Remotes"]]
-              if (is.na(remote_field)) stop("Release-pin builds require a full-SHA luciu5/antitrust pin in DESCRIPTION Remotes")
-              remotes <- trimws(strsplit(remote_field, ",", fixed = TRUE)[[1L]])
-              pins <- grep("^luciu5/antitrust@[[:xdigit:]]{40}$", remotes, value = TRUE)
-              if (length(pins) != 1L || length(remotes) != 1L) stop("Release-pin builds require exactly one full-SHA luciu5/antitrust pin in DESCRIPTION Remotes")
-              cat(sub("^luciu5/antitrust@", "", pins[[1L]]))
-            ')"
-            echo "Using the exact antitrust SHA from DESCRIPTION Remotes: $selected_ref"
+            selected_ref="$(cat .github/antitrust-release-sha)"
           else
             selected_ref="$ANTITRUST_DEVELOPMENT_REF"
           fi
           if [[ "$RELEASE_PIN_BUILD" == true && ! "$selected_ref" =~ ^[[:xdigit:]]{40}$ ]]; then
             echo "Release-pin dependency ref is not a full 40-character SHA: $selected_ref" >&2
+            exit 1
+          fi
+          if [[ "$RELEASE_PIN_BUILD" == true && "$selected_ref" != "$(cat .github/antitrust-release-sha)" ]]; then
+            echo "The requested candidate must match .github/antitrust-release-sha." >&2
             exit 1
           fi
           echo "ref=$selected_ref" >> "$GITHUB_OUTPUT"
@@ -91,7 +90,7 @@ jobs:
           git -C "$checkout_dir" fetch --depth 1 origin "$ANTITRUST_REF"
           git -C "$checkout_dir" checkout --quiet --detach FETCH_HEAD
           sha="$(git -C "$checkout_dir" rev-parse HEAD)"
-          if [[ "$ANTITRUST_REF" =~ ^[[:xdigit:]]{40}$ && "$sha" != "${ANTITRUST_REF,,}" ]]; then
+          if [[ "$ANTITRUST_REF" =~ ^[[:xdigit:]]{40}$ && "$sha" != "$(printf '%s' "$ANTITRUST_REF" | tr '[:upper:]' '[:lower:]')" ]]; then
             echo "Checked-out antitrust SHA $sha does not match selected candidate $ANTITRUST_REF" >&2
             exit 1
           fi
@@ -103,17 +102,6 @@ jobs:
             echo "antitrust_requested_ref=$ANTITRUST_REF"
             echo "antitrust resolved: $sha"
           } | tee "$RUNNER_TEMP/dependency-shas.txt" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Verify DESCRIPTION Remote for release certification
-        if: inputs.release_certification == true || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')) || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || startsWith(github.base_ref, 'release/')))
-        env:
-          ANTITRUST_SELECTED_SHA: ${{ steps.antitrust.outputs.sha }}
-        shell: Rscript {0}
-        run: |
-          desc <- read.dcf("DESCRIPTION")[1L, ]
-          entries <- trimws(strsplit(desc[["Remotes"]], ",", fixed = TRUE)[[1L]])
-          expected <- paste0("luciu5/antitrust@", tolower(Sys.getenv("ANTITRUST_SELECTED_SHA")))
-          if (!identical(entries, expected)) stop("DESCRIPTION Remotes must contain only the exact selected antitrust release SHA")
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -155,5 +143,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dependency-shas
+          name: dependency-shas-${{ matrix.os }}-${{ matrix.r }}
           path: ${{ runner.temp }}/dependency-shas.txt

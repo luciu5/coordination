@@ -11,123 +11,122 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-What do observed prices and margins identify about coordinated pricing? This
-example illustrates a **zero-supermarkup identification boundary**. It does not
-claim a positive leadership markup or a full incentive-compatibility test when
-timing is unidentified. Use **coordination 0.1.0** with compatible
-**antitrust >= 0.99.43**. All inputs are illustrative; prices are currency per
-unit and insideSize is inside quantity.
+## When the leader wants a higher price than its followers will sustain
 
-## Fit and inspect the boundary
+Section 2.2 of Mansley, Miller, Sheu and Weinberg's [*A Price Leadership Model for Merger Analysis*](https://doi.org/10.1016/j.ijindorg.2023.102975)
+gives three firms with one product each. The first two have the same quality
+and zero cost. The third has lower quality and incurs a marginal cost of 1.25.
+Firm 1 leads. All three participate. The outside option has zero utility.
+For prices $p$, the probability of choosing product $j$ is proportional to
+$\exp(v_j-1.5p_j)$. Quantities below are per potential customer.
 
-Products 1–3 form a coalition; AB owns both products 1 and 2. Coalition membership
-uses **product indices**, while ownership identifies firms. Product 4 is fringe.
-At least one coalition and one fringe margin are needed by this constructor.
-
-```{r ple-boundary}
-library(antitrust)
+```{r example}
 library(coordination)
-fit <- coordination::ple(
-  prices = c(.93, .88, 1.10, 1.02),
-  shares = c(.35, .25, .25, .15),
-  margins = c(.40, NA, .35, .25),
-  ownerPre = c("AB", "AB", "MC", "Fringe"),
-  ownerPost = c("AB", "AB", "MC", "Fringe"),
-  coalitionPre = 1:3, coalitionPost = 1:3, insideSize = 1000
-)
-knitr::kable(data.frame(product = fit@labels, observed_price = fit@prices,
-  fitted_price = fit@pricePre), digits = 4)
-list(supermarkup = fit@supermarkupPre,
-     timing = fit@timingParam, binding_firm = fit@bindingFirm)
+solve_market <- function(owner = c("A", "B", "C"), cost3 = 1.25) {
+  ple_equilibrium(quality = c(3, 3, 1), alpha = -1.5, costs = c(0, 0, cost3),
+                  owner = owner, coalition = 1:3, leader = "A", timingParam = .4)
+}
+base <- solve_market()
+knitr::kable(data.frame(firm = rownames(base$payoffs), base$payoffs,
+                        critical = base$critical, slack = base$slackValues),
+             digits = 4, row.names = FALSE)
 ```
 
-The equal-ownership warning is expected: this first scenario has no merger.
-The fitted prices need not reproduce supplied prices exactly. Compare the two
-price columns before applying this calibration to an empirical market.
-The returned supermarkup is zero and the timing parameters and binding firm
-are `NA`. Here the data identify no additional leadership supermarkup.
-`NA` timing is absence of identification, not evidence that firms have zero
-patience or that collusion is impossible.
+Each firm first has an ordinary Bertrand price $p^B_j$. The coalition
+adds the same amount $m$ to each member product. If fringe firms are
+present, they best respond to those prices. A deviating firm can change
+every price in its own portfolio while all rivals keep their leadership
+prices that period. Thereafter all firms revert to Bertrand. The leader
+chooses the most profitable sustainable $m$.
 
-```{r ple-boundary-check, include=FALSE}
-stopifnot(abs(fit@supermarkupPre) < 1e-6,
-          all(is.na(fit@timingParam)), is.na(fit@bindingFirm),
-          all(is.finite(fit@pricePre)))
+With a common discount factor of 0.4 the leader would choose
+`r round(base$unconstrained, 3)` without the incentive constraints.
+It can sustain only `r round(base$supermarkup, 3)`. Firm C gains little
+from continued cooperation relative to its opportunity to undercut its
+rivals. Its discounted slack reaches zero first. The other firms strictly
+prefer to cooperate at this markup.
+
+## A merger and an efficiency change
+
+```{r merger}
+merged <- solve_market(c("A", "B", "B"))
+efficient <- solve_market(c("A", "B", "B"), cost3 = 1)
+knitr::kable(data.frame(product = 1:3,
+  unilateral = merged$bertrand - base$bertrand,
+  leadership = merged$prices - base$prices,
+  leadership_with_efficiency = efficient$prices - base$prices), digits = 3)
 ```
 
-## Why zero slack is not a full IC result
+The first column isolates the change in ordinary pricing incentives. The
+second also includes the change in the sustainable common markup, from
+`r round(base$supermarkup, 3)` to `r round(merged$supermarkup, 3)`. Acquiring
+product 3 gives B both the sales from undercutting A and the lost profit
+on its other product. Its portfolio now determines whether it defects.
+The last column reduces product 3's cost by 20 percent. Its direct cost
+effect and the response of the common markup can work in opposite directions.
 
-With a valid timing parameter delta, the full firm slack compares leadership,
-deviation and punishment profits:
+## What observations identify
 
-\[
-g_f=(\pi^{PL}_f-\pi^D_f)+\frac{\delta_f}{1-\delta_f}
-(\pi^{PL}_f-\pi^B_f).
-\]
+When costs and demand are unknown, use `ple()`. A competitive fringe
+margin identifies the Logit price coefficient through the fringe firm's
+**total** share. Given a candidate markup, subtract it from the coalition's
+observed prices and solve for fringe Bertrand prices at those candidate
+prices. Ordinary Bertrand first-order conditions then imply coalition
+costs. Observed coalition margins anchor the markup. With several margins,
+inspect the residuals to see how well the common markup fits.
 
-The full incentive constraint is satisfied when this quantity is nonnegative.
-When timing is missing, the method warns and returns only immediate payoff
-differences. That truncated quantity cannot establish the repeated-game
-condition above.
-
-```{r immediate-payoffs}
-calcSlack(fit)
+```{r observations}
+fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17), c(.4, NA, .35, .25),
+           ownerPre = c("A", "A", "B", "F"), coalitionPre = 1:3,
+           ownerPost = c("A", "A", "AF", "F"), leader = "A", insideSize = 1000)
+diagnostics <- calcPriceLeadershipParams(fit)
+diagnostics$marginResidualPre
+diagnostics$critical
 ```
 
-The warning is part of the result's interpretation. Do not hide it and describe
-the returned zeros as a successful sustainability test. Likewise, a nonmissing
-binding-firm slot would require an explanation of the regime and identification
-assumptions; it is not a probability that coordination occurs.
+For a firm with deviation profit above punishment profit, its critical
+factor is $(D-C)/(D-B)$, where $C,D,B$ denote its leadership, deviation
+and punishment payoffs. At a strictly constrained positive markup, the
+largest critical factor can identify **one common factor** under the model.
+At the unconstrained optimum sustainability gives bounds. With differentiated
+patience, specify named factors for the firms in both ownership states.
+A solver residual describes numerical accuracy. Margin discrepancies measure
+how well the data fit the model.
 
-## Be explicit about pricing regimes
+## A zero-markup boundary and random coefficients
 
-The public price method defaults to the `coordination` regime, whereas the
-constructor solves its stored prices using `constrained`. Name the regime when
-comparing reference prices.
-
-```{r ple-regimes}
-pricing_regimes <- data.frame(product = fit@labels,
-  bertrand = antitrust::calcPrices(fit, preMerger = TRUE, regime = "bertrand"),
-  coordination = antitrust::calcPrices(fit, preMerger = TRUE,
-                                     regime = "coordination"),
-  stored_constrained = fit@pricePre)
-knitr::kable(pricing_regimes, digits = 4)
-observed_minus_coordinated <- mean(fit@prices[1:3] -
-                                    pricing_regimes$coordination[1:3])
+```{r boundary}
+p <- c(10, 12, 11, 9)
+s <- c(.25, .20, .18, .17)
+own <- c("A", "A", "B", "F")
+alpha <- -.5
+bertrand_margin <- -1 / (alpha * p * (1 - ave(s, own, FUN = sum)))
+boundary <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3)
+calcPriceLeadershipParams(boundary)$supermarkup
 ```
 
-Bertrand is the noncoordinated reference. Coordination uses the coalition's
-coordinated-reference FOCs. The stored supermarkup is an **additional scalar
-level-margin wedge over that coordinated reference**, not the entire
-coordination-minus-Bertrand price difference. In this calibration the mean
-observed-minus-coordinated price gap across coalition products is
-`r sprintf("%.4f", observed_minus_coordinated)` currency/unit. That nonpositive
-comparison is assigned the zero additional-wedge boundary, leaving timing
-unidentified.
+Here the ordinary portfolio margins already explain the prices. All
+three payoffs coincide at zero. Nothing in that observation identifies
+patience. A changed ownership scenario then requires supplied timing.
 
-For example, product 1's Bertrand price is
-`r sprintf("%.4f", pricing_regimes$bertrand[1])`, while its coordinated-reference
-price is `r sprintf("%.4f", pricing_regimes$coordination[1])`, a
-`r sprintf("%.1f", 100 * (pricing_regimes$coordination[1] / pricing_regimes$bertrand[1] - 1))`%
-increase relative to Bertrand. Its stored constrained price equals the
-coordinated reference here because the additional wedge is zero. Thus zero
-additional supermarkup does not imply zero coordination-versus-Bertrand price
-difference. The positive price gap is a regime comparison, not an identified
-positive leadership wedge or an established repeated-game sustainability result.
-These differences are not uncertainty intervals.
+```{r blp}
+blp <- ple.blp(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
+               slopes = list(alpha = alpha, sigma = .02),
+               integration = "gauss-hermite", nNodes = 7, timingParam = .4)
+calcPriceLeadershipParams(blp)$marginResidualPre
+```
 
-## What comes next
+`ple.blp()` accepts previously estimated price coefficients and heterogeneity.
+It recovers mean utilities from shares when they are absent. Integration
+weights enter demand derivatives as well as probabilities, so heterogeneous
+consumer substitution changes the inferred costs and the gains from deviation.
+A coalition margin supplies the level-cost anchor. Without it the BLP constructor
+reports that it assumed a zero pre-merger markup. This example uses deterministic
+quadrature. Both constructors model one common supermarkup and a specified
+coalition throughout each state.
 
-A positive leadership demonstration would require independently validated inputs
-and a full timing/IC interpretation. Supplying a timing vector is a scenario
-assumption, distinct from identifying timing from a binding constraint. This
-guide deliberately makes no positive-coordination claim from the boundary case.
-
-For an existing Bertrand fit and an explicit discount assumption, use
-[Grim Trigger sustainability](grim-trigger.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd)). For sequential leadership or a
-simultaneous strategic core, use [noncooperative role games](role-games.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd));
-those are different games from PLE. See `?ple`, `?calcSlack`, `?calcSupermarkup`
-and the [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
-for longer identification notes and deterministic BLP integration. The economic
-PLE framework follows Mansley, Miller, Sheu and Weinberg (2023), as cited in the
-package help.
+Mixed Logit portfolio profits can have multiple stationary prices.
+The solver checks first-order residuals and searches for profitable moves
+at markup scales implied by the integration draws. A detected improvement
+invalidates the candidate and stops the fit. A finite search cannot certify
+a global optimum for an arbitrary heterogeneous portfolio.
