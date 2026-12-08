@@ -29,7 +29,7 @@ fixture_bertrand <- function(...) {
 
 fixture_ple_blp <- function(...) {
   ## Beer-industry style BLP price leadership fixture. Uses a DETERMINISTIC
-  ## integration rule (gauss-hermite) plus a supplied meanval so the fit is
+  ## integration rule (gauss-hermite) with share inversion so the fit is
   ## RNG-free and reproducible across processes (needed for cross-package
   ## parity). Products 1-3 coordinate; product 4 is fringe.
   shares <- c(.35, .25, .25, .15)
@@ -46,7 +46,6 @@ fixture_ple_blp <- function(...) {
     integration = "gauss-hermite",
     slopes = list(
       alphaMean = alpha, alpha = alpha, sigma = .5,
-      meanval = c(0, log(shares[-1] / shares[1]) - alpha * (prices[-1] - prices[1])),
       sigmaNest = 1
     )
   )

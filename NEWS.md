@@ -5,6 +5,17 @@
   distinguishes supplied timing, common-factor calibration and bounds.
 - Grim Trigger now holds rival prices fixed during deviation and checks weak
   portfolio incentives with product-specific discount factors.
+- Grim Trigger recovers effective costs under the assumed historical coalition
+  for direct and unified Bertrand fits. Historical recalibration requires
+  original observations and equal retention across jointly priced products.
+  Advanced markets preserve exits when evaluating incentives. Fully pooled
+  Logit games without an outside option have no finite interior price.
+  Grim Trigger excludes mixed Logit demand because
+  a local portfolio response can reverse the reported incentive decision.
+- Leadership calibration checks pre-merger quantity shares and reports observed
+  and implied shares. Price diagnostics retain product labels and mark exits.
+- Stackelberg diagnostics now follow the simulated ownership and cost scenario.
+  Unsupported Stackelberg constructor and simulation arguments produce an error.
 - Refit earlier leadership objects to use the corrected defaults and payoffs.
 - Provide price-leadership, repeated-game, core-fringe and firm-level Stackelberg models extracted from the shared antitrust infrastructure.
 - Expose supported Logit and CES Stackelberg multiplier APIs for downstream synthetic-market inversion.

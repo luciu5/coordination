@@ -18,8 +18,7 @@ test_that("PriceLeadershipBLP uses the shared integration rules", {
     insideSize = 1000,
     slopes = list(
       alphaMean = alpha, alpha = alpha, sigma = .5,
-      meanval = c(0, log(shares[-1] / shares[1]) -
-        alpha * (prices[-1] - prices[1])), sigmaNest = 1
+      sigmaNest = 1
     )
   )
   default_rule <- suppressWarnings(do.call(ple.blp, common))
@@ -56,8 +55,7 @@ test_that("PriceLeadershipBLP uses shared Gauss-Hermite nodes for one demographi
       alphaMean = -5.767013, alpha = -5.767013, sigma = 0,
       piDemog = .4, demogMean = .2,
       demogCov = matrix(4, nrow = 1L, ncol = 1L),
-      meanval = c(0, log(shares[-1] / shares[1]) -
-        (-5.767013) * (prices[-1] - prices[1])), sigmaNest = 1
+      sigmaNest = 1
     )
   )
   RNGkind("Mersenne-Twister", "Inversion", "Rejection")
@@ -182,8 +180,7 @@ test_that("PriceLeadershipBLP accepts two-dimensional supplied points and seeded
       alphaMean = -5.767013, alpha = -5.767013, sigma = .5,
       nDemog = 1L, piDemog = .4, demogMean = .2,
       demogCov = matrix(4, nrow = 1L, ncol = 1L),
-      meanval = c(0, log(shares[-1] / shares[1]) -
-        (-5.767013) * (prices[-1] - prices[1])), sigmaNest = 1
+      sigmaNest = 1
     )
   )
   points <- matrix(c(-1, -1, -1, 1, 1, -1, 1, 1), ncol = 2L, byrow = TRUE)

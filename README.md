@@ -19,7 +19,7 @@ remotes::install_github("luciu5/coordination")
 | Model | Public entry point | Demand and conduct |
 | --- | --- | --- |
 | Price leadership equilibrium | `ple()`, `ple.blp()` | Coordinated pricing with Logit or BLP demand |
-| Grim Trigger sustainability | `calcProducerSurplusGrimTrigger()` | Repeated-game analysis on an existing antitrust Bertrand model |
+| Grim Trigger sustainability | `calcProducerSurplusGrimTrigger()` | Repeated-game analysis for static Bertrand Logit (including nested and ALM), CES (including nested and ALM), linear and log-linear demand |
 | Firm-level Stackelberg | `stackelberg()` | Noncooperative leader/follower Logit or output CES, Bertrand or Cournot |
 | Core-fringe | `core_fringe()` | A noncooperative strategic core and fringe, Logit or output CES |
 
@@ -72,6 +72,8 @@ prices, shares and margins. For known Logit primitives use
 `coordination::ple_equilibrium()`. Fit ordinary Bertrand demand using
 `antitrust::logit()` and pass that object to
 `coordination::calcProducerSurplusGrimTrigger(fit, coalition, discount)`.
+BLP demand is supported for price leadership. Grim Trigger excludes BLP because a
+stationary portfolio price can miss a profitable deviation under heterogeneous demand.
 Refit earlier leadership objects to obtain new regime payoffs. Both leadership
 constructors now use ordinary Bertrand reference prices and the same default
 leadership regime. Named discount factors refer to the original owner IDs.

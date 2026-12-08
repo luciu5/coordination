@@ -23,7 +23,10 @@
 #'  integration points; normalized to sum to one.
 #'@param slopes For \code{ple.blp}, a list of pre-calibrated BLP demand
 #'  parameters (e.g. \code{alpha}/\code{alphaMean}, \code{sigma},
-#'  \code{meanval}, \code{sigmaNest}).
+#'  \code{sigmaNest}). Omit \code{meanval} to invert the observed shares.
+#'  Supplied mean utilities must reproduce those shares at observed prices
+#'  using the specified integration rule (maximum absolute log-share error
+#'  of \code{1e-8}). Failed share inversion stops calibration.
 #'@export
 ple.blp <- function(
   prices,
@@ -34,7 +37,7 @@ ple.blp <- function(
   coalitionPre,
   coalitionPost = coalitionPre,
   timingParam = NA_real_,
-  normIndex = ifelse(isTRUE(all.equal(sum(shares),1,check.names=FALSE,tolerance=1e-3)),1,NA),
+  normIndex = if (abs(sum(shares) - 1) <= 8 * .Machine$double.eps) 1L else NA_integer_,
   insideSize = NA_real_,
   output = TRUE,
   mcDelta = rep(0,length(prices)),
@@ -56,6 +59,7 @@ ple.blp <- function(
   leader = NULL, leaderPost = NULL
 ){
 
+  shareInside <- ple_inside_share(shares, normIndex)
   nprods <- length(prices)
   integration_missing <- missing(integration)
   integration <- match.arg(integration)
@@ -203,7 +207,7 @@ ple.blp <- function(
                 subset = subset,
                 priceOutside = priceOutside,
                 priceStart = priceStart,
-                shareInside = ifelse(isTRUE(all.equal(sum(shares),1,check.names=FALSE,tolerance=1e-3)),1,sum(shares)),
+                shareInside = shareInside,
                 slopes = slopes,
                 nDraws = nDraws,
                 labels = labels)

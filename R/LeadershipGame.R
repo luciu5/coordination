@@ -226,6 +226,21 @@ ple_object_market <- function(object, pre) {
   g
 }
 
+ple_inside_share <- function(shares, normIndex) {
+  if (!is.numeric(shares) || !length(shares) || any(!is.finite(shares) | shares <= 0))
+    stop("Supply positive finite product shares")
+  total <- sum(shares)
+  if (length(normIndex) != 1L || (!is.na(normIndex) && !normIndex %in% seq_along(shares)))
+    stop("normIndex must be NA or an inside product index")
+  if (is.na(normIndex)) {
+    if (total >= 1) stop("Outside-good normalization requires shares summing to less than one")
+    return(total)
+  }
+  if (abs(total - 1) > 8 * .Machine$double.eps)
+    stop("Inside-product normalization requires shares summing to one")
+  1
+}
+
 ple_calibrate <- function(object) {
   spec <- object@leadership
   object@margins <- spec$observedMargins
@@ -235,7 +250,18 @@ ple_calibrate <- function(object) {
   fringe <- setdiff(seq_along(p), j)
   sign <- if (object@output) 1 else -1
   if (methods::is(object, "PriceLeadershipBLP")) {
-    object <- calcMeanval(object)
+    supplied <- object@slopes$meanval
+    if (!is.null(supplied) && (!is.numeric(supplied) || length(supplied) != length(s) ||
+                              any(!is.finite(supplied))))
+      stop("Supply one finite meanval per product or omit meanval for share inversion")
+    if (!is.na(object@normIndex) && !is.null(object@slopes$sigmaNest) && object@slopes$sigmaNest != 1)
+      stop("Nested BLP leadership requires a positive outside share")
+    object <- withCallingHandlers(calcMeanval(object), warning = function(w) {
+      if (startsWith(conditionMessage(w), "BLP contraction mapping did not converge"))
+        stop(conditionMessage(w), call. = FALSE)
+    })
+    if (!is.na(object@normIndex))
+      object@slopes$meanval <- object@slopes$meanval - object@slopes$meanval[object@normIndex]
   } else {
     # A multi-product fringe firm's total share enters each own-price FOC.
     i <- intersect(fringe, which(is.finite(object@margins)))
@@ -249,6 +275,10 @@ ple_calibrate <- function(object) {
   }
   object@mktSize <- object@insideSize / sum(s)
   g <- ple_object_market(object, TRUE)
+  implied <- if (is.null(g$shares)) g$demand(p, g$active)$share else g$shares(p, g$active)
+  if (any(!is.finite(implied) | implied <= 0) || max(abs(log(implied) - log(s))) > 1e-8)
+    stop("Demand parameters must reproduce observed shares at observed prices; check meanval and integration inputs")
+  spec$impliedShares <- setNames(implied, object@labels)
   g$costs <- p - ple_markup(g, p, seq_along(p))
   inverse <- function(m) {
     b <- p

@@ -5,9 +5,10 @@
 #' profitable sustainable markup given one-period portfolio deviations and
 #' permanent reversion to ordinary Bertrand prices.
 #' @param prices A length k vector of observed product prices.
-#' @param shares A length k vector of observed product shares.
-#' @param margins A length k vector of product margins. At least one coalition margin
-#'   and one fringe margin must be supplied for calibration.
+#' @param shares A length k vector of observed quantity shares, measured against the same market total.
+#' @param margins Observed proportional product margins. \code{ple} needs at least one
+#'   coalition margin and one fringe margin. With supplied BLP demand, coalition
+#'   margins identify the level supermarkup. Omitting them assumes zero.
 #' @param diversions A k x k matrix of diversion ratios with diagonal
 #'   elements equal to -1. Stored for reference. The calibration uses margin moments.
 #' @param coalitionPre A numeric vector of product indices that are part of the
@@ -90,7 +91,7 @@ ple <- function(
   coalitionPre,
   coalitionPost = coalitionPre,
   timingParam = NA_real_,
-  normIndex = ifelse(isTRUE(all.equal(sum(shares),1,check.names=FALSE,tolerance=1e-3)),1,NA),
+  normIndex = if (abs(sum(shares) - 1) <= 8 * .Machine$double.eps) 1L else NA_integer_,
   insideSize = NA_real_,
   output = TRUE,
   mcDelta = rep(0,length(prices)),
@@ -110,6 +111,7 @@ ple <- function(
     stop("'coalitionPre' must be specified (vector of product indices in pre-merger coordinating coalition)")
   }
 
+  shareInside <- ple_inside_share(shares, normIndex)
   nprods <- length(prices)
 
   # Check margin availability
@@ -144,7 +146,7 @@ ple <- function(
                 subset = subset,
                 priceOutside = priceOutside,
                 priceStart = priceStart,
-                shareInside = sum(shares),
+                shareInside = shareInside,
                 labels = labels,
                 coalitionPre = coalitionPre,
                 coalitionPost = coalitionPost,
@@ -190,7 +192,10 @@ ple <- function(
 #' one-period firm payoffs per consumer, critical discount factors, full slack
 #' and the timing parameters used. It also reports pre-merger calibration
 #' residuals (implied minus observed proportional margin) and the source of
-#' the pre-merger markup. \code{calcSlack} returns firm-level discounted slack
+#' the pre-merger markup. \code{observedSharesPre} and \code{impliedSharesPre}
+#' are quantity shares at observed prices, and \code{shareResidualPre} is their
+#' difference (implied less observed). Both price vectors retain product labels
+#' and report \code{NA} for exits. \code{calcSlack} returns firm-level discounted slack
 #' per consumer. With unidentified timing it warns and returns the immediate
 #' cooperation payoff less deviation payoff. This difference alone cannot
 #' establish whether coordination is sustainable.
@@ -212,6 +217,13 @@ ple_state <- function(object, preMerger = TRUE, ...) {
   ans$timingSource <- spec$timingSource
   ans$calibrationStatusPre <- spec$status
   ans$marginResidualPre <- spec$marginResidual
+  ans$observedSharesPre <- setNames(object@shares, object@labels)
+  ans$impliedSharesPre <- spec$impliedShares
+  if (!is.null(spec$impliedShares))
+    ans$shareResidualPre <- spec$impliedShares - ans$observedSharesPre
+  inactive <- if (preMerger) rep(FALSE, length(object@labels)) else !object@subset
+  ans$prices <- setNames(replace(ans$prices, inactive, NA_real_), object@labels)
+  ans$bertrand <- setNames(replace(ans$bertrand, inactive, NA_real_), object@labels)
   ans
 }
 ple_prices <- function(object, preMerger = TRUE, regime = "constrained", firm = NULL, ...) {

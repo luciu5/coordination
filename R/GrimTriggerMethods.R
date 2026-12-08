@@ -32,9 +32,13 @@ NULL
 #'     at least as large as the surplus from a one-period portfolio deviation and receiving
 #'     discounted Bertrand surplus for all subsequent periods under Grim Trigger.}
 #'
-#' @param object A static Bertrand Logit (including nested, ALM and BLP), CES
+#' @param object A static Bertrand Logit (including nested and ALM), CES
 #'   (including nested and ALM), linear or log-linear demand fit. Linear and log-linear games require every product to remain active. AIDS price-change
 #'   fits and specialized conduct classes lack this fixed-rival response implementation.
+#'   BLP demand can have multiple portfolio profit maxima. Grim Trigger does
+#'   not yet verify the best deviation and punishment prices for this demand.
+#'   Logit joint pricing of every active product requires an outside good
+#'   for a finite interior optimum.
 #' @param preMerger If TRUE, returns pre-merger outcome. If FALSE, returns post-merger outcome. Default is TRUE.
 #' @param coalition A length c vector of integers indicating the index of the products participating in the coalition.
 #' @param discount A length k vector of values in [0,1) that
@@ -42,7 +46,10 @@ NULL
 #' produced by firms participating in the coalition. Missing factors are allowed for outsiders.
 #' @param isCollusion TRUE recalculates demand and cost parameters under
 #' the assumption that the coalition specified in \sQuote{coalition} is
-#' operating pre-merger. FALSE (the default) uses demand
+#' operating pre-merger. This requires original observations before market
+#' promotion and equal baseline retention across each pair of jointly priced
+#' products. Subsequent retention changes enter the scenario payoffs.
+#' FALSE (the default) uses demand
 #' and cost parameters calculated from the \sQuote{ownerPre} matrix.
 #' @param ... Additional argument to pass to calcPrices
 #' @references Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
@@ -55,6 +62,14 @@ setGeneric (
 )
 
 
+# With no outside good, a common price shift leaves all Logit quantities
+# unchanged. A controller of every active product has no interior optimum.
+grim_check_joint_pricing <- function(object, ownership) {
+  if (methods::is(object, "Logit") && !methods::is(object, "CES") &&
+      !is.na(object@normIndex) && all(ownership == 1))
+    stop("Fully pooled Logit pricing without an outside good has no finite interior optimum")
+}
+
 ## Coordinated effects using Grim Trigger strategies
 ## and optimal defection
 #'@rdname GrimTrigger-methods
@@ -65,7 +80,9 @@ setMethod(
   definition= function(object,coalition,discount,preMerger=TRUE,isCollusion=FALSE,...){
 
     # Other conduct subclasses can override calcPrices or price-cost recovery.
-    if (!class(object)[1] %in% c("Logit", "LogitNests", "LogitNestsALM", "LogitBLP", "LogitALM",
+    if (methods::is(object, "LogitBLP"))
+      stop("Grim Trigger does not support BLP demand: global portfolio responses are unverified")
+    if (!class(object)[1] %in% c("Logit", "LogitNests", "LogitNestsALM", "LogitALM",
                                  "CES", "CESNests", "CESALM", "Linear", "LogLin"))
       stop("Grim Trigger requires an ordinary static Bertrand demand fit")
     originalCoalition <- coalition
@@ -73,6 +90,19 @@ setMethod(
     coalition <- ple_indices(coalition, n)
     if (length(discount) != n || any(discount < 0 | discount >= 1, na.rm = TRUE))
       stop("discount must contain one factor in [0,1) or NA per product")
+    promoted <- attr(object, "antitrust_subset_pre", exact = TRUE)
+    if (isCollusion && !is.null(promoted))
+      stop("Historical coalition recalibration needs the original observed market before promotion")
+    if (preMerger && !is.null(promoted) && !all(promoted)) {
+      # For a promoted market the measured baseline still contains every
+      # product. Use the parent's masked scenario methods for the active game.
+      object@subset <- promoted
+      object@ownerPost <- object@ownerPre
+      object@mcPost <- object@mcPre
+      object@pricePost <- object@pricePre
+      object <- antitrust::setRetention(object, retentionPost = antitrust::getRetention(object, TRUE))
+      preMerger <- FALSE
+    }
     active <- if (preMerger) rep(TRUE, n) else object@subset
     if (!all(active) && methods::is(object, "Linear"))
       stop("Grim Trigger with linear or log-linear demand requires all products to remain active")
@@ -86,7 +116,18 @@ setMethod(
     if (isCollusion) {
       original <- object@ownerPre
       object@ownerPre[originalCoalition, originalCoalition] <- 1
+      grim_check_joint_pricing(object, object@ownerPre)
+      retained <- antitrust::getRetention(object, TRUE)
+      if (any(object@ownerPre != 0 & outer(retained, retained, "!=")))
+        stop("Historical coalition recalibration requires equal retention across jointly priced products")
       object <- calcSlopes(object)
+      # Pooling changes the calibration FOCs. Recover effective costs at
+      # observed prices before applying the scenario's shocks and retention.
+      object@pricePre <- object@prices
+      margin <- calcMargins(object, preMerger = TRUE, level = FALSE)
+      direction <- if (object@output) 1 else -1
+      object@mcPre <- object@prices * (1 - direction * margin)
+      object <- antitrust::initialize_cost_state(object)
       object@mcPre <- calcMC(object, TRUE)
       object@mcPost <- calcMC(object, FALSE)
       object@ownerPre <- original
@@ -105,10 +146,11 @@ setMethod(
       direction * retention * (p - cost) * q
     }
     # Re-solve punishment under actual ownership, including after recalibration.
-    punishment <- profit(calcPrices(object, preMerger, subset = active, ...))
     pooled <- object
     ownership <- methods::slot(pooled, field)
     ownership[coalition, coalition] <- 1
+    grim_check_joint_pricing(object, ownership[active, active, drop = FALSE])
+    punishment <- profit(calcPrices(object, preMerger, subset = active, ...))
     methods::slot(pooled, field) <- ownership
     collusive <- calcPrices(pooled, preMerger, subset = active, ...)
     cooperate <- profit(collusive)

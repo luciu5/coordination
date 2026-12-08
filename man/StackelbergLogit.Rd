@@ -83,7 +83,10 @@ Output markets and CES use the positive domain.}
   \item{weights}{Nonnegative product weights used by WLS calibration.}
   \item{control.slopes, control.equ}{Optional named solver-control lists.
     Set \code{control.equ$implicitCheck = FALSE} to skip the optional nested
-    implicit equilibrium diagnostic.}
+    implicit equilibrium diagnostic. Simulation refreshes the post-merger check
+    for each scenario. The independent comparison requires active leaders
+    and followers and uniform retention within each active firm. Other scenarios
+    report the check as unrun.}
   \item{object}{A \code{StackelbergLogit} object.}
   \item{leaderActions}{Prices for Bertrand or quantities for Cournot, one per
     active leader product.}
@@ -96,7 +99,7 @@ Output markets and CES use the positive domain.}
   \item{start}{Optional follower-action starting values.}
   \item{quantities}{Optional active or full quantity vector for Cournot
     residual diagnostics.}
-  \item{...}{Reserved solver and counterfactual arguments.}
+  \item{...}{Reserved. Unsupported constructor and counterfactual arguments raise an error.}
 }
 \value{
   \code{stackelberg} returns a \code{StackelbergLogit} or \code{StackelbergCES}

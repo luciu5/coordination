@@ -19,9 +19,13 @@ calcProducerSurplusGrimTrigger(object, ...)
 )
 }
 \arguments{
-\item{object}{A static Bertrand Logit (including nested, ALM and BLP), CES
+\item{object}{A static Bertrand Logit (including nested and ALM), CES
 (including nested and ALM), linear or log-linear demand fit. Linear and log-linear games require every product to remain active. AIDS price-change
-fits and specialized conduct classes lack this fixed-rival response implementation.}
+fits and specialized conduct classes lack this fixed-rival response implementation.
+BLP demand can have multiple portfolio profit maxima. Grim Trigger does
+not yet verify the best deviation and punishment prices for this demand.
+Logit joint pricing of every active product requires an outside good
+for a finite interior optimum.}
 
 \item{...}{Additional argument to pass to calcPrices}
 
@@ -35,7 +39,10 @@ produced by firms participating in the coalition. Missing factors are allowed fo
 
 \item{isCollusion}{TRUE recalculates demand and cost parameters under
 the assumption that the coalition specified in \sQuote{coalition} is
-operating pre-merger. FALSE (the default) uses demand
+operating pre-merger. This requires original observations before market
+promotion and equal baseline retention across each pair of jointly priced
+products. Subsequent retention changes enter the scenario payoffs.
+FALSE (the default) uses demand
 and cost parameters calculated from the \sQuote{ownerPre} matrix.}
 }
 \value{

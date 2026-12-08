@@ -20,7 +20,7 @@ Description: Coordinated-effects models for merger analysis built on the
     model of coordinated conduct -- a coordinating coalition that prices
     above Bertrand levels subject to incentive-compatibility constraints,
     with a competitive fringe that best-responds -- following Mansley,
-    Miller, Sheu & Weinberg (2023). Also implements Grim Trigger
+    Miller, Sheu & Weinberg (2023) <doi:10.1016/j.ijindorg.2023.102975>. Also implements Grim Trigger
     sustainability analysis for evaluating whether a coalition of firms
     playing Bertrand can sustain collusive pricing under a repeated game.
     It also provides separate noncooperative firm-level Stackelberg Logit and

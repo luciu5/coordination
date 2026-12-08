@@ -66,8 +66,7 @@ fit <- coordination::ple.blp(
   coalitionPre = 1:3, coalitionPost = 1:3, insideSize = 1000,
   integration = "gauss-hermite",
   slopes = list(alphaMean = alpha, alpha = alpha, sigma = .5,
-    meanval = c(0, log(shares[-1]/shares[1]) - alpha*(prices[-1]-prices[1])),
-    sigmaNest = 1)
+                sigmaNest = 1)
 )
 ```
 

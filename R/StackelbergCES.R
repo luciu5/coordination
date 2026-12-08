@@ -292,13 +292,9 @@ stackelberg_ces_multipliers <- function(r, owner, leaders, gamma, conduct,
                                          priceOutside, mcDelta, subset,
                                          priceStart, labels, weights, alpha,
                                          gamma, control.slopes, control.equ,
-                                         ownerPostWasMissing = FALSE, dots = list(),
+                                         ownerPostWasMissing = FALSE,
                                          revenueRetentionPre = rep(1, length(prices)),
                                          revenueRetentionPost = revenueRetentionPre) {
-  if (length(dots)) {
-    bad <- intersect(names(dots), c("diversions", "nests", "sigma", "mktElast"))
-    if (length(bad)) stop("unsupported Stackelberg CES arguments: ", paste(bad, collapse = ", "))
-  }
   .sk_stop_matrix(control.slopes, "control.slopes")
   .sk_stop_matrix(control.equ, "control.equ")
   if (!isTRUE(output)) stop("StackelbergCES currently supports output markets only")
@@ -381,18 +377,8 @@ stackelberg_ces_multipliers <- function(r, owner, leaders, gamma, conduct,
   result@diagnostics$solverStatus <- list(pre = "converged", post = "converged")
   result@diagnostics$residualsPre <- stackelberg_residuals(result, TRUE)
   result@diagnostics$residualsPost <- stackelberg_residuals(result, FALSE)
-  implicitCheck <- isTRUE(control.equ$implicitCheck %||% TRUE)
-  impPre <- if (implicitCheck) try(calcPrices(result, TRUE, method = "implicit"), silent = TRUE) else rep(NA_real_, n)
-  impPost <- if (implicitCheck) try(calcPrices(result, FALSE, method = "implicit"), silent = TRUE) else rep(NA_real_, n)
-  result@diagnostics$implicit <- list(
-    pre = if (inherits(impPre, "try-error")) rep(NA_real_, n) else impPre,
-    post = if (inherits(impPost, "try-error")) rep(NA_real_, n) else impPost,
-    statusPre = if (!implicitCheck) "not-run" else if (inherits(impPre, "try-error")) "failed" else "converged",
-    statusPost = if (!implicitCheck) "not-run" else if (inherits(impPost, "try-error")) "failed" else "converged",
-    maxDifferencePre = if (!implicitCheck) NA_real_ else if (inherits(impPre, "try-error")) Inf else max(abs(impPre - result@pricePre), na.rm = TRUE),
-    maxDifferencePost = if (!implicitCheck) NA_real_ else if (inherits(impPost, "try-error")) Inf else max(abs(impPost - result@pricePost), na.rm = TRUE)
-  )
-  result
+  result <- .sk_implicit_diagnostic(result, TRUE)
+  .sk_implicit_diagnostic(result, FALSE)
 }
 
 #' @rdname StackelbergLogit
@@ -806,8 +792,7 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
        leaderProducts = active[liFlag], followerProducts = active[!liFlag], status = "evaluated")
 }
 
-.ces_stackelberg_simulate <- function(object, ownerPost, leadersPost, mcDelta, subset, dots = list()) {
-  if (length(dots)) stop("unsupported Stackelberg CES simulation arguments: ", paste(names(dots), collapse = ", "))
+.ces_stackelberg_simulate <- function(object, ownerPost, leadersPost, mcDelta, subset) {
   n <- length(object@shares); same <- identical(as.character(ownerPost), object@firmOwnerPost)
   ownerPost <- .sk_ids(ownerPost, "ownerPost", n)
   if (is.null(leadersPost)) { if (!same) stop("leadersPost must be supplied when ownerPost changes the ownership partition"); leadersPost <- object@leadersPost } else leadersPost <- .sk_ids(leadersPost, "leadersPost")
@@ -821,5 +806,8 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
   }
   out@pricePost <- calcPrices(out, FALSE, subset = subset)
   out@diagnostics$ownerPost <- ownerPost; out@diagnostics$leadersPost <- leadersPost; out@diagnostics$mcDelta <- mcDelta; out@diagnostics$subset <- subset
-  out@diagnostics$counterfactual <- stackelberg_residuals(out, FALSE); out
+  out@diagnostics$residualsPost <- stackelberg_residuals(out, FALSE)
+  out@diagnostics$counterfactual <- out@diagnostics$residualsPost
+  out@diagnostics$solverStatus$post <- "converged"
+  .sk_implicit_diagnostic(out, FALSE)
 }

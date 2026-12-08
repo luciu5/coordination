@@ -113,11 +113,16 @@ patience. A changed ownership scenario then requires supplied timing.
 blp <- ple.blp(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
                slopes = list(alpha = alpha, sigma = .02),
                integration = "gauss-hermite", nNodes = 7, timingParam = .4)
-calcPriceLeadershipParams(blp)$marginResidualPre
+calibration <- calcPriceLeadershipParams(blp)
+cbind(observed = calibration$observedSharesPre, implied = calibration$impliedSharesPre,
+      margin_error = calibration$marginResidualPre)
 ```
 
 `ple.blp()` accepts previously estimated price coefficients and heterogeneity.
-It recovers mean utilities from shares when they are absent. Integration
+Omitting mean utilities lets the constructor recover them from the observed
+shares. If you supply them, their predicted shares at the observed prices must
+match under the selected draws and weights. The reported share differences
+compare demand predictions to observations before any change in conduct. Integration
 weights enter demand derivatives as well as probabilities, so heterogeneous
 consumer substitution changes the inferred costs and the gains from deviation.
 A coalition margin supplies the level-cost anchor. Without it the BLP constructor

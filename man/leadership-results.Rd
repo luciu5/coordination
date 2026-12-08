@@ -86,7 +86,10 @@ calcSlack(object, preMerger = TRUE, ...)
 one-period firm payoffs per consumer, critical discount factors, full slack
 and the timing parameters used. It also reports pre-merger calibration
 residuals (implied minus observed proportional margin) and the source of
-the pre-merger markup. \code{calcSlack} returns firm-level discounted slack
+the pre-merger markup. \code{observedSharesPre} and \code{impliedSharesPre}
+are quantity shares at observed prices, and \code{shareResidualPre} is their
+difference (implied less observed). Both price vectors retain product labels
+and report \code{NA} for exits. \code{calcSlack} returns firm-level discounted slack
 per consumer. With unidentified timing it warns and returns the immediate
 cooperation payoff less deviation payoff. This difference alone cannot
 establish whether coordination is sustainable.

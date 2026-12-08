@@ -118,3 +118,69 @@ test_that("market size rescales each Grim payoff while exits change participatio
   expect_equal(larger[c("Coord","Defect","Punish")],
                5 * base[c("Coord","Defect","Punish")], tolerance = 1e-6)
 })
+
+test_that("historical coalition recalibration gives both workflows the pooled portfolio payoffs", {
+  p <- c(10, 12, 11, 9)
+  s <- c(.25, .20, .18, .17)
+  m <- c(.40, .38, .35, .25)
+  own <- LETTERS[1:4]
+  raw <- fixture_bertrand()
+  unified <- antitrust::calibrate("logit", "bertrand", prices = p, shares = s,
+    margins = m, ownerPre = own, insideSize = 1000)@model
+  # In Logit with common retention, the pooled FOC gives a level margin
+  # of -1 / (alpha * (1 - total portfolio share)) for each owned product.
+  pool <- raw
+  pool@ownerPre[1:2, 1:2] <- 1
+  pool <- calcSlopes(pool)
+  pooledShare <- c(rep(sum(s[1:2]), 2), s[3:4])
+  cost <- p + 1 / (pool@slopes$alpha * (1 - pooledShare))
+  delta <- c(-.1, .02, 0, 0)
+  retained <- c(.8, .95, .85, .9)
+  pool@ownerPre <- raw@ownerPre
+  pool <- antitrust::setRetention(pool, retentionPost = retained)
+  pool@mcPre <- cost
+  pool@mcPost <- cost * (1 + delta) / retained
+  for (fit in list(raw, unified)) {
+    fit <- antitrust::setRetention(fit, retentionPost = retained)
+    fit@mcDelta <- delta
+    original <- fit
+    for (pre in c(TRUE, FALSE)) {
+      expected <- calcProducerSurplusGrimTrigger(pool, 1:2, rep(.53, 4), pre)
+      actual <- calcProducerSurplusGrimTrigger(fit, 1:2, rep(.53, 4), pre, isCollusion = TRUE)
+      expect_equal(actual, expected, tolerance = 1e-8)
+      if (pre) {
+        threshold <- with(actual, (Defect - Coord) / (Defect - Punish))
+        expect_equal(threshold[2], .5139374, tolerance = 1e-6)
+        expect_true(all(actual$IC))
+      }
+    }
+    expect_identical(fit, original)
+  }
+})
+
+test_that("BLP Grim Trigger cannot certify the known dominated portfolio response", {
+  f <- antitrust::specify("blp", "bertrand", prices = c(.125, .18, .18),
+    ownerPre = LETTERS[1:3], parameters = list(alphaMean = -10.5, sigma = 9.5,
+    meanval = c(2, -2, -2)), insideSize = 1, integration = "provided",
+    consDraws = c(-1, 1), integrationWeights = c(.8, .2))@model
+  expect_error(calcProducerSurplusGrimTrigger(f, 1:2, rep(.5, 3)), "does not support BLP")
+})
+
+test_that("unsupported historical margin moments and unbounded pooled prices cannot certify ICs", {
+  f <- fixture_bertrand()
+  mixed <- antitrust::setRetention(f, retentionPre = c(.6, 1, .85, .9))
+  expect_error(calcProducerSurplusGrimTrigger(mixed, 1:2, rep(.53, 4), isCollusion = TRUE),
+               "equal retention")
+  closed <- fixture_bertrand(shares = c(.3, .3, .2, .2))
+  expect_error(calcProducerSurplusGrimTrigger(closed, 1:4, rep(.95, 4)), "no finite interior")
+})
+
+test_that("an advanced market preserves exits and cannot recalibrate from obsolete observations", {
+  f <- fixture_bertrand(subset = c(TRUE, FALSE, TRUE, TRUE), mcDelta = c(-.25, 0, 0, 0))
+  g <- antitrust::advance_market(f)
+  patience <- c(.53, NA, .53, NA)
+  expected <- calcProducerSurplusGrimTrigger(f, 1:3, patience, preMerger = FALSE)
+  expect_equal(calcProducerSurplusGrimTrigger(g, 1:3, patience), expected)
+  expect_error(calcProducerSurplusGrimTrigger(g, 1:3, patience, isCollusion = TRUE),
+               "original observed market")
+})

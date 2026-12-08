@@ -319,3 +319,37 @@ test_that("firm-level Cournot pricing preserves leader and follower FOCs after a
     expect_lt(stackelberg_residuals(result, FALSE)$max, 2e-7)
   }
 })
+
+test_that("Stackelberg comparisons describe the simulated market and catch ignored shocks", {
+  for (demand in c("logit", "ces")) {
+    args <- list(prices = c(10, 12, 11, 9), shares = c(.25, .2, .18, .17),
+      ownerPre = c("A", "B", "C", "C"), leadersPre = "A", demand = demand)
+    args[[if (demand == "ces") "gamma" else "alpha"]] <- if (demand == "ces") 3.4 else .55
+    expect_error(do.call(stackelberg, c(args, list(costDelta = -.1))), "costDelta")
+    for (enabled in c(TRUE, FALSE)) {
+      f <- do.call(stackelberg, c(args, list(control.equ = list(implicitCheck = enabled))))
+      expect_error(stackelberg_simulate(f, costDelta = -.1), "costDelta")
+      g <- stackelberg_simulate(f, ownerPost = c("A", "A", "C", "C"), leadersPost = "A",
+        mcDelta = c(-.1, 0, 0, 0))
+      d <- g@diagnostics$implicit
+      expect_identical(d$pre, f@diagnostics$implicit$pre)
+      expect_equal(g@diagnostics$residualsPost, stackelberg_residuals(g, FALSE))
+      if (enabled) {
+        expect_equal(d$post, calcPrices(g, FALSE, method = "implicit"))
+        expect_gt(max(abs(d$post - f@pricePost)), .1)
+        expect_equal(d$maxDifferencePost, max(abs(d$post - g@pricePost)))
+      } else {
+        expect_identical(d$statusPost, "not-run")
+        expect_true(all(is.na(d$post)) && is.na(d$maxDifferencePost))
+      }
+    }
+  }
+})
+
+test_that("all-follower Stackelberg endpoints do not count a shared solver as independent", {
+  f <- stackelberg(c(10, 12, 11), c(.3, .2, .1), ownerPre = LETTERS[1:3],
+                   leadersPre = "A", gamma = 3.4, demand = "ces")
+  g <- stackelberg_simulate(f, subset = c(FALSE, TRUE, TRUE))
+  expect_identical(g@diagnostics$implicit$statusPost, "not-run")
+  expect_true(all(is.na(g@diagnostics$implicit$post)))
+})

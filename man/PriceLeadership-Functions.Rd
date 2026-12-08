@@ -17,8 +17,7 @@ ple(
   coalitionPre,
   coalitionPost = coalitionPre,
   timingParam = NA_real_,
-  normIndex = ifelse(isTRUE(all.equal(sum(shares), 1, check.names = FALSE, tolerance =
-    0.001)), 1, NA),
+  normIndex = if (abs(sum(shares) - 1) <= 8 * .Machine$double.eps) 1L else NA_integer_,
   insideSize = NA_real_,
   output = TRUE,
   mcDelta = rep(0, length(prices)),
@@ -43,8 +42,7 @@ ple.blp(
   coalitionPre,
   coalitionPost = coalitionPre,
   timingParam = NA_real_,
-  normIndex = ifelse(isTRUE(all.equal(sum(shares), 1, check.names = FALSE, tolerance =
-    0.001)), 1, NA),
+  normIndex = if (abs(sum(shares) - 1) <= 8 * .Machine$double.eps) 1L else NA_integer_,
   insideSize = NA_real_,
   output = TRUE,
   mcDelta = rep(0, length(prices)),
@@ -70,10 +68,11 @@ ple.blp(
 \arguments{
 \item{prices}{A length k vector of observed product prices.}
 
-\item{shares}{A length k vector of observed product shares.}
+\item{shares}{A length k vector of observed quantity shares, measured against the same market total.}
 
-\item{margins}{A length k vector of product margins. At least one coalition margin
-and one fringe margin must be supplied for calibration.}
+\item{margins}{Observed proportional product margins. \code{ple} needs at least one
+coalition margin and one fringe margin. With supplied BLP demand, coalition
+margins identify the level supermarkup. Omitting them assumes zero.}
 
 \item{diversions}{A k x k matrix of diversion ratios with diagonal
 elements equal to -1. Stored for reference. The calibration uses margin moments.}
@@ -160,7 +159,10 @@ integration points; normalized to sum to one.}
 
 \item{slopes}{For \code{ple.blp}, a list of pre-calibrated BLP demand
 parameters (e.g. \code{alpha}/\code{alphaMean}, \code{sigma},
-\code{meanval}, \code{sigmaNest}).}
+\code{sigmaNest}). Omit \code{meanval} to invert the observed shares.
+Supplied mean utilities must reproduce those shares at observed prices
+using the specified integration rule (maximum absolute log-share error
+of \code{1e-8}). Failed share inversion stops calibration.}
 }
 \value{
 A PriceLeadership (Logit) or PriceLeadershipBLP (random-coefficient)

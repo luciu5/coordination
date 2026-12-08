@@ -94,8 +94,15 @@ stopifnot(all(portfolio_results$IC ==
 The main workflow uses `isCollusion = FALSE`, which preserves demand/cost
 parameters calibrated from ordinary baseline ownership. Setting
 `isCollusion = TRUE` **recalibrates demand and cost** under an assumed baseline
-coalition; it is not an output-format switch. Do not toggle it merely to obtain
-an additional table.
+coalition. It recovers costs from portfolio margins at observed prices,
+then uses those costs for punishment and deviation under the selected ownership
+and cost scenario. This calibration needs the original market observations
+and equal historical retention on products priced jointly. After market
+promotion, use the previously calibrated parameters to evaluate incentives.
+If all active Logit products are priced jointly and demand has no outside
+good, moving all prices together leaves quantities unchanged. The pooled game
+then has no finite interior optimum. Mixed Logit can have several locally optimal prices for one
+portfolio. Grim Trigger excludes BLP until it can verify the relevant optima.
 
 The simplified portfolio inequality above assumes a common factor within each
 firm. The API allows product-specific inputs; that general case must be

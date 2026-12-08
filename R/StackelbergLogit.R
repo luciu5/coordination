@@ -297,6 +297,8 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
                         price_domain = NULL,
                         revenueRetentionPre = rep(1, length(prices)),
                         revenueRetentionPost = revenueRetentionPre, ...) {
+  dots <- list(...)
+  if (length(dots)) stop("unsupported Stackelberg arguments: ", paste(names(dots), collapse = ", "))
   ownerPostWasMissing <- missing(ownerPost)
   priceOutsideWasMissing <- missing(priceOutside)
   demand <- match.arg(demand)
@@ -321,7 +323,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
       mcDelta = mcDelta, subset = subset, priceStart = priceStart,
       labels = labels, weights = weights, alpha = alpha, gamma = gamma,
       control.slopes = control.slopes, control.equ = control.equ,
-      ownerPostWasMissing = ownerPostWasMissing, dots = list(...))
+      ownerPostWasMissing = ownerPostWasMissing)
     result@control.equ <- .coordination_set_price_domain(
       result@control.equ, price_domain
     )
@@ -330,11 +332,6 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   }
   if (demand != "logit") {
     stop("Stackelberg CES is reserved for a later implementation; demand='ces' is unsupported")
-  }
-  dots <- list(...)
-  if (length(dots)) {
-    bad <- intersect(names(dots), c("diversions", "nests", "sigma", "mktElast"))
-    if (length(bad)) stop("unsupported Stackelberg Logit arguments: ", paste(bad, collapse = ", "))
   }
   .sk_stop_matrix(control.slopes, "control.slopes")
   .sk_stop_matrix(control.equ, "control.equ")
@@ -434,18 +431,8 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   ## Run the independent implicit leader route as a diagnostic.  A failure is
   ## reported in diagnostics while preserving the analytic equilibrium as the
   ## constructor's result.
-  implicitCheck <- isTRUE(control.equ$implicitCheck %||% TRUE)
-  impPre <- if (implicitCheck) try(calcPrices(result, TRUE, method = "implicit"), silent = TRUE) else rep(NA_real_, n)
-  impPost <- if (implicitCheck) try(calcPrices(result, FALSE, method = "implicit"), silent = TRUE) else rep(NA_real_, n)
-  result@diagnostics$implicit <- list(
-    pre = if (inherits(impPre, "try-error")) rep(NA_real_, n) else impPre,
-    post = if (inherits(impPost, "try-error")) rep(NA_real_, n) else impPost,
-    statusPre = if (!implicitCheck) "not-run" else if (inherits(impPre, "try-error")) "failed" else "converged",
-    statusPost = if (!implicitCheck) "not-run" else if (inherits(impPost, "try-error")) "failed" else "converged",
-    maxDifferencePre = if (!implicitCheck) NA_real_ else if (inherits(impPre, "try-error")) Inf else max(abs(impPre - result@pricePre), na.rm = TRUE),
-    maxDifferencePost = if (!implicitCheck) NA_real_ else if (inherits(impPost, "try-error")) Inf else max(abs(impPost - result@pricePost), na.rm = TRUE)
-  )
-  result
+  result <- .sk_implicit_diagnostic(result, TRUE)
+  .sk_implicit_diagnostic(result, FALSE)
 }
 
 #' Calibrate the Logit coefficient for a Stackelberg model.
@@ -1284,6 +1271,35 @@ stackelberg_residuals <- function(object, preMerger = TRUE,
   out
 }
 
+.sk_implicit_diagnostic <- function(object, pre) {
+  target <- if (pre) object@pricePre else object@pricePost
+  prices <- rep(NA_real_, length(target))
+  difference <- NA_real_
+  status <- "not-run"
+  active <- if (pre) rep(TRUE, length(target)) else object@subset
+  owner <- if (pre) object@firmOwnerPre else object@firmOwnerPost
+  leaders <- if (pre) object@leadersPre else object@leadersPost
+  leaderProduct <- owner[active] %in% leaders
+  # An independent follower-response comparison requires both roles.
+  if (isTRUE(object@control.equ$implicitCheck %||% TRUE) && any(leaderProduct) && any(!leaderProduct) &&
+      !.coord_mixed_retention(object, pre, active)) {
+    fit <- try(calcPrices(object, pre, subset = active, method = "implicit"), silent = TRUE)
+    if (inherits(fit, "try-error") || any(!is.finite(fit[active]))) {
+      status <- "failed"
+      difference <- Inf
+    } else {
+      status <- "converged"
+      prices <- fit
+      difference <- max(abs(prices[active] - target[active]))
+    }
+  }
+  key <- if (pre) "Pre" else "Post"
+  object@diagnostics$implicit[[tolower(key)]] <- prices
+  object@diagnostics$implicit[[paste0("status", key)]] <- status
+  object@diagnostics$implicit[[paste0("maxDifference", key)]] <- difference
+  object
+}
+
 #' Apply ownership and proportional marginal-cost counterfactuals.
 #' @rdname StackelbergLogit
 #' @export
@@ -1291,9 +1307,11 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
                                  leadersPost = NULL, mcDelta = object@mcDelta,
                                  subset = object@subset,
                                  revenueRetentionPost = antitrust::getRetention(object, FALSE), ...) {
+  dots <- list(...)
+  if (length(dots)) stop("unsupported Stackelberg simulation arguments: ", paste(names(dots), collapse = ", "))
   object <- antitrust::setRetention(object, retentionPost = revenueRetentionPost)
   if (methods::is(object, "StackelbergCES")) {
-    return(.ces_stackelberg_simulate(object, ownerPost, leadersPost, mcDelta, subset, list(...)))
+    return(.ces_stackelberg_simulate(object, ownerPost, leadersPost, mcDelta, subset))
   }
   if (!methods::is(object, "StackelbergLogit")) stop("object must be a StackelbergLogit or StackelbergCES")
   n <- length(object@shares)
@@ -1321,6 +1339,8 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
   out@diagnostics$leadersPost <- leadersPost
   out@diagnostics$mcDelta <- mcDelta
   out@diagnostics$subset <- subset
-  out@diagnostics$counterfactual <- stackelberg_residuals(out, FALSE)
-  out
+  out@diagnostics$residualsPost <- stackelberg_residuals(out, FALSE)
+  out@diagnostics$counterfactual <- out@diagnostics$residualsPost
+  out@diagnostics$solverStatus$post <- "converged"
+  .sk_implicit_diagnostic(out, FALSE)
 }
