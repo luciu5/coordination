@@ -32,7 +32,8 @@ test_that("firm-level Grim Trigger IC matches the deviation threshold in both ow
         expected <- discount >= threshold
         expect_identical(unique(gt$IC[rows]), expected)
       }
-      if (discount == .8) expect_true(all(gt$IC))
+      if (discount == .8) expect_identical(unname(gt$IC),
+        if (pre) c(TRUE, TRUE, FALSE) else rep(TRUE, 4))
       if (discount == .05) expect_true(any(!gt$IC))
     }
   }
@@ -81,4 +82,24 @@ test_that("calcProducerSurplusGrimTrigger validates coalition and discount input
     calcProducerSurplusGrimTrigger(fit, coalition = 1:2, discount = c(1.5, 0.9, NA, NA), preMerger = TRUE),
     "discount"
   )
+})
+
+test_that("fixed-rival deviations reverse firm 2's decision at one-half patience", {
+  fit <- fixture_bertrand()
+  g <- calcProducerSurplusGrimTrigger(fit, 1:2, c(.5, .5, NA, NA))
+  expect_identical(g$IC, c(TRUE, FALSE))
+  expect_equal(g$Defect, c(1259.5448, 944.5288), tolerance = 1e-7)
+  threshold <- (g$Defect - g$Coord) / (g$Defect - g$Punish)
+  expect_equal(threshold[2], .5477766, tolerance = 1e-6)
+  three <- calcProducerSurplusGrimTrigger(fit, 1:3, c(.5, .5, .5, NA))
+  expect_identical(three$Coalition, rep(TRUE, 3))
+  expect_false(anyNA(three$IC))
+})
+
+test_that("a single-firm coalition sustains the ordinary price at equality", {
+  f <- fixture_bertrand()
+  s <- calcProducerSurplusGrimTrigger(f, 2, c(NA, .5, NA, NA))
+  expect_true(s$IC)
+  expect_equal(s$Coord, s$Defect)
+  expect_equal(s$Coord, s$Punish)
 })

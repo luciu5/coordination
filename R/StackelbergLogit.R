@@ -6,6 +6,10 @@
 #' corresponding \code{antitrust} demand classes.
 #'
 #' @name StackelbergLogit
+#' @details The follower response matrix has follower-product rows and
+#' leader-product columns. For follower first-order conditions F = 0 it equals
+#' minus the inverse follower-action Jacobian times the leader-action Jacobian.
+#' Actions are prices under Bertrand and quantities under Cournot.
 #' @rdname StackelbergLogit
 #' @aliases StackelbergLogit-class StackelbergCES-class
 #' @exportClass StackelbergLogit
@@ -239,7 +243,7 @@ stackelberg_logit_h <- function(shares, owner, leaders,
   )
 }
 
-#' Construct a firm-level noncooperative Stackelberg Logit model.
+#' Construct a firm-level noncooperative Stackelberg Logit or CES model.
 #'
 #' `stackelberg()` is intentionally a namespaced coordination constructor;
 #' antitrust's legacy linear/log-linear `stackelberg()` remains unchanged.
@@ -274,7 +278,7 @@ stackelberg_logit_h <- function(shares, owner, leaders,
 #'   Set \code{price_domain = "positive"} to require positive rates.
 #'   Output markets and CES use the positive domain.
 #' @param control.slopes,control.equ Named calibration and equilibrium solver
-#'   controls. Set code{control.equ$implicitCheck = FALSE} to skip the
+#'   controls. Set \code{control.equ$implicitCheck = FALSE} to skip the
 #'   optional nested implicit equilibrium diagnostic while retaining all
 #'   analytic and baseline reproduction checks.
 #' @param ... Reserved arguments; unsupported demand controls are rejected.

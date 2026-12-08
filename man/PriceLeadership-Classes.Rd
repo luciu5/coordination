@@ -10,7 +10,7 @@
 \description{
 \code{PriceLeadership} and \code{PriceLeadershipBLP} are S4
  classes representing calibrated price leadership equilibrium models.
- \code{PriceLeadership} extends \code{\linkS4class{Logit}} (Logit demand);
+ \code{PriceLeadership} extends \code{\link[antitrust:Logit-class]{Logit}} (Logit demand);
  \code{PriceLeadershipBLP} extends antitrust's \code{LogitBLP}
  (random-coefficients BLP demand).
 }

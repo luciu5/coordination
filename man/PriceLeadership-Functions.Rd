@@ -5,7 +5,7 @@
 \alias{PriceLeadership-Functions}
 \alias{ple}
 \alias{ple.blp}
-\title{Price Leadership Model (PLE) Calibration and Simulation}
+\title{Calibrate a price leadership model from observed prices, shares and margins}
 \usage{
 ple(
   prices,
@@ -29,7 +29,9 @@ ple(
   control.slopes,
   control.equ,
   labels = paste("Prod", 1:length(prices), sep = ""),
-  ...
+  ...,
+  leader = NULL,
+  leaderPost = NULL
 )
 
 ple.blp(
@@ -60,7 +62,9 @@ ple.blp(
   control.slopes,
   control.equ,
   labels = paste("Prod", 1:length(prices), sep = ""),
-  ...
+  ...,
+  leader = NULL,
+  leaderPost = NULL
 )
 }
 \arguments{
@@ -72,30 +76,28 @@ ple.blp(
 and one fringe margin must be supplied for calibration.}
 
 \item{diversions}{A k x k matrix of diversion ratios with diagonal
-elements equal to -1. Default is missing.}
+elements equal to -1. Stored for reference. The calibration uses margin moments.}
 
 \item{ownerPre}{EITHER a vector of length k whose values
 indicate which firm produced a product pre-merger OR
-a k x k matrix of pre-merger ownership shares.}
+a k x k binary matrix of exclusive pre-merger ownership.}
 
 \item{ownerPost}{EITHER a vector of length k whose values
 indicate which firm produced a product after the merger OR
-a k x k matrix of post-merger ownership shares.}
+a k x k binary matrix of exclusive post-merger ownership.}
 
 \item{coalitionPre}{A numeric vector of product indices that are part of the
 pre-merger coordinating coalition. Products not in this vector are treated as fringe.
 Internally converted to a control matrix.}
 
-\item{coalitionPost}{Required. A numeric vector of product indices in the post-merger
+\item{coalitionPost}{A numeric vector of product indices in the post-merger
 coalition. Products not in this vector are treated as fringe.}
 
-\item{timingParam}{Optional. If provided, firm-specific timing/discount parameters
-(delta) are fixed at these values rather than calibrated. Should be a named vector
-where names match firm identifiers and values are between 0 and 1. If any IC constraint
-binds, all firm-specific timing parameters are estimated and saved.}
+\item{timingParam}{Common discount factor or vector named by firm, in (0,1).
+Missing timing permits calibration under the common binding-factor restriction.}
 
 \item{normIndex}{An integer equalling the index (position) of the
-inside product whose mean valuation will be normalized to 1. Default
+inside product whose mean valuation will be normalized to zero. Default
 is 1, unless \sQuote{shares} sum to less than 1, in which case the default is
 NA and an outside good is assumed to exist.}
 
@@ -122,18 +124,20 @@ outside good. Default is 0.}
 equilibrium price. Default is the \sQuote{prices} vector.}
 
 \item{isMax}{If TRUE, checks to see whether computed price equilibrium
-locally maximizes firm profits and returns a warning if not. Default is FALSE.}
+locally maximizes firm profits and raises an error for a positive curvature direction. Default is FALSE.}
 
-\item{control.slopes}{A list of  \code{\link[stats]{optim}}
-control parameters passed to the calibration routine.}
+\item{control.slopes}{Reserved. For BLP, supply contractionTol and contractionMaxIter
+in slopes. Logit uses closed-form fringe margin calibration.}
 
-\item{control.equ}{A list of  \code{\link[BB]{BBsolve}} control parameters
-passed to the non-linear equation solver.}
+\item{control.equ}{Named controls for \code{\link[nleqslv]{nleqslv}} in price responses.}
 
 \item{labels}{A k-length vector of labels. Default is "Prod#", where
 \sQuote{#} is a number between 1 and the length of \sQuote{prices}.}
 
-\item{...}{Additional options to feed to the optimizer.}
+\item{...}{Reserved. Unused constructor arguments raise an error.}
+
+\item{leader, leaderPost}{Firm identifier choosing the common markup in each state.
+Defaults to the first coalition product's owner and the successor of its portfolio.}
 
 \item{integration}{BLP integration rule for \code{ple.blp}: one of
 \code{"auto"}, \code{"gauss-hermite"}, \code{"monte-carlo"}, or
@@ -159,69 +163,42 @@ parameters (e.g. \code{alpha}/\code{alphaMean}, \code{sigma},
 \code{meanval}, \code{sigmaNest}).}
 }
 \value{
-An instance of class \code{\linkS4class{PriceLeadership}} with
-calibrated parameters including supermarkup, firm-specific timing parameters
-(if any IC constrained), and slack function values for each coalition firm.
+A PriceLeadership (Logit) or PriceLeadershipBLP (random-coefficient)
+S4 object. Supermarkups are in currency per unit.
 }
 \description{
-Calibrates consumer demand using Logit and simulates coordinated effects
-using the price leadership model of Mansley, Miller, Sheu & Weinberg (2023).
-In this framework, a leader firm announces a supermarkup above Bertrand prices,
-coalition firms follow the leader, and fringe firms best-respond. The model
-tests incentive compatibility constraints and calibrates the timing parameter
-from binding constraints.
+Coalition firms add a common level supermarkup to ordinary
+Bertrand prices. Fringe firms best respond. The leader chooses its most
+profitable sustainable markup given one-period portfolio deviations and
+permanent reversion to ordinary Bertrand prices.
 }
 \details{
-Using observed product prices, shares, and margins from both
-coalition and fringe firms, \code{ple} calibrates a Logit
-demand system and identifies:
-\itemize{
-  \item The price coefficient (alpha) from fringe firm margins
-  \item The supermarkup (m) from coalition firm margins
-  \item Firm-specific timing parameters (delta_f) from binding incentive compatibility constraints
-}
-
-The price leadership equilibrium is characterized by:
-\itemize{
-  \item Coalition products priced at p = p_Bertrand + m
-  \item Fringe products best-responding to coalition prices
-  \item Incentive compatibility: No coalition firm wants to deviate
-}
-
-If any coalition IC constraint binds, firm-specific timing parameters are estimated
-for all coalition firms. If all constraints are slack (unconstrained equilibrium),
-timing parameters cannot be identified from the data.
+Logit uses observed fringe portfolio margins to recover price
+sensitivity. Given a candidate markup, the inverse calculation recovers
+fringe Bertrand prices and coalition costs. Coalition margins select the
+candidate by least squares in proportional margins. Inspect residuals with
+\code{calcPriceLeadershipParams()}. A positive markup strictly below the
+leader optimum identifies a common factor only under a binding constraint.
+At the unconstrained optimum, critical factors are bounds. A changed state
+with unidentified timing requires caller-supplied factors. The pre-merger
+result describes observed conduct, so supplied timing can imply negative slack.
+With BLP, supply demand coefficients and integration information. Mean
+utilities are recovered or reused by antitrust. Without a coalition margin
+the BLP constructor assumes a zero pre-merger markup for cost recovery.
+Heterogeneous portfolio first-order conditions may have multiple roots.
+A search over draw-specific markup scales rejects detected profitable
+deviations. This finite check does not prove global optimality.
 }
 \examples{
-\dontrun{
-# Beer industry example (MSW 2023)
-prices <- c(0.93, 0.88, 1.10, 1.02)
-shares <- c(0.35, 0.25, 0.25, 0.15)
-margins <- c(0.40, NA, 0.35, 0.25)  # Coalition margins and one fringe margin
-
-result <- ple(
-  prices = prices,
-  shares = shares,
-  margins = margins,
-  ownerPre = c("AB", "AB", "MC", "Fringe"),
-  ownerPost = c("AB", "AB", "MC", "Fringe"),
-  coalitionPre = c(1, 2, 3),  # Products 1-3 in coalition, 4 is fringe
-  coalitionPost = c(1, 2, 3),  # Same coalition post-merger
-)
-
-summary(result)
-result@supermarkupPre   # Pre-merger equilibrium supermarkup
-result@supermarkupPost  # Post-merger equilibrium supermarkup
-result@timingParam      # Calibrated timing parameter
-result@bindingFirm      # Which firm has binding IC
-}
+fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17),
+           c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
+           coalitionPre = 1:3, leader = "A", insideSize = 1000)
+calcPriceLeadershipParams(fit)$critical
 }
 \references{
-Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
-for coordinated effects in merger analysis"
+Mansley et al. (2023), A Price Leadership Model for Merger
+Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
 }
 \seealso{
-\code{\link[antitrust]{logit}} for standard Bertrand pricing
-
-\code{\link{calcProducerSurplusGrimTrigger}} for full cartel Grim Trigger analysis
+\code{\link{ple_equilibrium}}, \code{\link{calcSlack}}
 }

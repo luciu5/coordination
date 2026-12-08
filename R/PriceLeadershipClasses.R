@@ -7,7 +7,7 @@ NULL
 #'@aliases PriceLeadership-class
 #'@description \code{PriceLeadership} and \code{PriceLeadershipBLP} are S4
 #'  classes representing calibrated price leadership equilibrium models.
-#'  \code{PriceLeadership} extends \code{\linkS4class{Logit}} (Logit demand);
+#'  \code{PriceLeadership} extends \code{\link[antitrust:Logit-class]{Logit}} (Logit demand);
 #'  \code{PriceLeadershipBLP} extends antitrust's \code{LogitBLP}
 #'  (random-coefficients BLP demand).
 #'@export
@@ -15,6 +15,7 @@ setClass(
   Class   = "PriceLeadership",
   contains = "Logit",
   slots = list(
+    leadership = "list",
     supermarkupPre = "numeric",   # Pre-merger supermarkup m above Bertrand prices
     supermarkupPost = "numeric",  # Post-merger supermarkup m above Bertrand prices
     timingParam = "numeric",      # Firm-specific timing/discount parameters delta in (0,1) - named vector
@@ -63,10 +64,6 @@ setClass(
         stop("'coalitionPre' must contain at least 2 products for price leadership")
       }
 
-      # Must have at least one fringe product
-      if(length(coalitionIndices) >= nprods){
-        stop("At least one fringe product is required for price leadership model")
-      }
     }
 
     # Post-merger coalition (can be vector or matrix)
@@ -91,10 +88,6 @@ setClass(
         stop("'coalitionPost' must contain at least 2 products for price leadership")
       }
 
-      # Must have at least one fringe product
-      if(length(coalitionIndices) >= nprods){
-        stop("At least one fringe product is required for price leadership model")
-      }
     }
 
     # Timing parameter must be in (0,1) if specified
@@ -136,6 +129,7 @@ setClass(
   Class   = "PriceLeadershipBLP",
   contains = "LogitBLP",
   slots = list(
+    leadership = "list",
     supermarkupPre = "numeric",   # Pre-merger supermarkup m above Bertrand prices
     supermarkupPost = "numeric",  # Post-merger supermarkup m above Bertrand prices
     timingParam = "numeric",      # Firm-specific timing/discount parameters delta in (0,1) - named vector
@@ -227,10 +221,6 @@ setClass(
         stop("'coalitionPre' must contain at least 2 products for price leadership")
       }
 
-      # Must have at least one fringe product
-      if(length(coalitionIndices) >= nprods){
-        stop("At least one fringe product is required for price leadership model")
-      }
     }
 
     # Post-merger coalition (can be vector or matrix)
@@ -255,10 +245,6 @@ setClass(
         stop("'coalitionPost' must contain at least 2 products for price leadership")
       }
 
-      # Must have at least one fringe product
-      if(length(coalitionIndices) >= nprods){
-        stop("At least one fringe product is required for price leadership model")
-      }
     }
 
     # Timing parameter must be in (0,1) if specified

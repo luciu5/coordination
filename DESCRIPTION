@@ -1,6 +1,6 @@
 Package: coordination
 Type: Package
-Title: Coordinated Effects Models for Antitrust Analysis
+Title: Coordinated Effects and Strategic Conduct Models for Antitrust Analysis
 Version: 0.1.0
 Date: 2026-11-01
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+antitrustr@gmail.com",
@@ -13,7 +13,6 @@ Author: Charles Taragin [aut, cre], David Benson [ctb]
 Imports: methods, BB, nleqslv, numDeriv, antitrust (>= 0.99.43)
 Suggests: testthat, knitr, rmarkdown
 VignetteBuilder: knitr
-Remotes: luciu5/antitrust@a941cf145353c1941e906e173d82b05bc199a6bb
 Encoding: UTF-8
 Description: Coordinated-effects models for merger analysis built on the
     structural demand and cost calibration infrastructure provided by the
@@ -25,7 +24,7 @@ Description: Coordinated-effects models for merger analysis built on the
     sustainability analysis for evaluating whether a coalition of firms
     playing Bertrand can sustain collusive pricing under a repeated game.
     It also provides separate noncooperative firm-level Stackelberg Logit and
-    output-market CES price/quantity games.
+    output-market CES price/quantity games and strategic core-fringe models.
 URL: https://github.com/luciu5/coordination
 License: CC0
 LazyLoad: yes
@@ -37,6 +36,7 @@ Collate:
     'StackelbergCES.R'
     'CoreFringe.R'
     'RevenueRetention.R'
+    'LeadershipGame.R'
     'PriceLeadershipFunctions.R'
     'PriceLeadershipBLPFunctions.R'
     'GrimTriggerMethods.R'

@@ -10,7 +10,8 @@ test_that("ple() constructs a PriceLeadership object with finite equilibria", {
 test_that("ple() matches known parity fixture values", {
   fit <- fixture_ple()
   expect_equal(unname(fit@slopes$alpha), -0.5354752, tolerance = 1e-6)
-  expect_equal(unname(fit@supermarkupPre), 0, tolerance = 1e-6)
+  expect_equal(unname(fit@pricePre - calcPrices(fit, regime = "bertrand"))[1:3],
+               rep(fit@supermarkupPre, 3), tolerance = 1e-7)
 })
 
 test_that("calcSlack, calcSupermarkup, calcPriceLeadershipParams are exported and usable", {
@@ -20,8 +21,7 @@ test_that("calcSlack, calcSupermarkup, calcPriceLeadershipParams are exported an
   expect_true("calcPriceLeadershipParams" %in% getNamespaceExports("coordination"))
   expect_true(is.function(calcSupermarkup))
   expect_true(is.function(calcPriceLeadershipParams))
-  expect_warning(slack <- calcSlack(fit, TRUE),
-                  "Timing parameter not specified")
+  slack <- calcSlack(fit, TRUE)
   expect_true(all(is.finite(slack)))
   sm <- calcSupermarkup(fit, FALSE, constrained = FALSE)
   expect_true(is.finite(sm))

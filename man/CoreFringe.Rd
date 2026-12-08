@@ -18,7 +18,10 @@
   specified multiproduct Bertrand or Cournot first-order condition and every
   fringe product uses the atomistic MonCom condition.  The two classes extend
   the corresponding \pkg{antitrust} demand classes and are separate from the
-  sequential Stackelberg classes.
+  sequential Stackelberg classes. An atomistic price setter holds the demand
+  index fixed. Its perceived elasticity gives an absolute markup of one over
+  the absolute Logit price coefficient, or a CES proportional markup of one
+  over the elasticity.
 }
 \usage{
 core_fringe(prices, shares, margins = rep(NA_real_, length(prices)), ownerPre,

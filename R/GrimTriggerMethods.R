@@ -9,45 +9,44 @@ NULL
 #' @description \code{calcProducerSurplusGrimTrigger} is a method that
 #' may be used to explore how a merger affects firms' incentives to collude.
 #'
-#' @details calcProducerSurplusGrimTrigger calculates \sQuote{preMerger} product
-#' producer surplus (as well as other statistics -- see below), under the
-#' assumption that firms are playing an N-player iterated Prisoner's Dilemma where in each period a
-#' coalition of firms decides whether to \emph{cooperate} with
-#' one another by setting the joint surplus maximizing price on some
-#' \sQuote{coalition} of their products, or \emph{defect} from the coalition by setting all of their products'
-#' prices to optimally undercut the prices of the coalition's products. Moreover, firms are assumed
-#' to play Grim Trigger strategies where each firm cooperates in the
-#' current period so long as \emph{every} firm in the coalition cooperated last period and
-#' defects otherwise. product level \sQuote{discount} rates are then employed to determine
-#' whether a firm's discounted surplus from remaining in the coalition are greater than
-#' its surplus from optimally undercutting the coalition prices' for one
-#' period plus its discounted surplus when all firms set Nash-Bertrand prices in all subsequent periods.
+#' @details Coalition products jointly internalize each other's payoffs.
+#' Each participating firm can deviate for one period by changing prices
+#' on its entire portfolio while rivals keep their collusive prices fixed.
+#' All firms then play ordinary Bertrand forever. At a common discount factor
+#' d, cooperation is sustainable when C/(1-d) is at least D+dB/(1-d),
+#' using firm-level cooperation, deviation and punishment profits C, D and B.
+#' The critical factor is (D-C)/(D-B) when D exceeds B. Different product
+#' factors require summing the discounted payoff differences within the firm.
+#' Missing market size gives per-unit-of-market-size payoffs.
 #'
 #' @return \code{calcProducerSurplusGrimTrigger} returns a data frame with rows
 #' equal to the number of products produced by any firm participating in
-#' the coalition and the following 5 columns
+#' the coalition and the following six columns
 #'
-#'     \item{Discount:}{The user-supplied discount rate}
+#'     \item{Coalition:}{Whether this product participates directly in joint pricing.}
+#'     \item{Discount:}{The user-supplied discount factor}
 #'     \item{Coord:}{Single period producer surplus from coordinating}
 #'     \item{Defect:}{Single period producer surplus from defecting}
 #'     \item{Punish:}{Single period producer surplus from punishing using Bertrand price}
 #'     \item{IC:}{TRUE if the discounted producer surplus from coordinating across all firm products are
-#'     greater than the surplus from defecting across all firm products for one period and receiving
+#'     at least as large as the surplus from a one-period portfolio deviation and receiving
 #'     discounted Bertrand surplus for all subsequent periods under Grim Trigger.}
 #'
-#' @param object An instance of the Bertrand class (or a subclass thereof).
+#' @param object A static Bertrand Logit (including nested, ALM and BLP), CES
+#'   (including nested and ALM), linear or log-linear demand fit. Linear and log-linear games require every product to remain active. AIDS price-change
+#'   fits and specialized conduct classes lack this fixed-rival response implementation.
 #' @param preMerger If TRUE, returns pre-merger outcome. If FALSE, returns post-merger outcome. Default is TRUE.
 #' @param coalition A length c vector of integers indicating the index of the products participating in the coalition.
-#' @param discount A length k vector of values between 0 and 1 that
-#' represent the product-specific discount rate for all products
-#' produced by firms particiapting in the coalition. NAs are allowed.
+#' @param discount A length k vector of values in [0,1) that
+#' represent the product-specific discount factor for all products
+#' produced by firms participating in the coalition. Missing factors are allowed for outsiders.
 #' @param isCollusion TRUE recalculates demand and cost parameters under
 #' the assumption that the coalition specified in \sQuote{coalition} is
 #' operating pre-merger. FALSE (the default) uses demand
 #' and cost parameters calculated from the \sQuote{ownerPre} matrix.
 #' @param ... Additional argument to pass to calcPrices
 #' @references Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
-#' for coordinated effects in merger analysis"
+#' for merger analysis"
 #' @seealso \code{\link{ple}} for the price leadership (partial coordination) model
 #' @keywords methods
 setGeneric (
@@ -65,104 +64,89 @@ setMethod(
   signature= "Bertrand",
   definition= function(object,coalition,discount,preMerger=TRUE,isCollusion=FALSE,...){
 
-    subset <- object@subset
-    nprod  <- length(object@labels)
-    if(!is.numeric(coalition) ||
-       length(coalition) > nprod ||
-       !all(coalition %in% 1:nprod)){
-      stop ("'coalition' must be a vector of product indices no greater than the number of products")
-    }
-    if(any(discount<=0 | discount>=1,na.rm=TRUE)){
-      stop ("'discount' must be a vector of values between 0 and 1 or NA")
-    }
-
-
-    if(preMerger){owner <- object@ownerPre}
-    else{owner <- object@ownerPost}
-    anyProds <- as.logical(apply(owner[coalition,]>0,2,max)) # TRUE if a product is made by firm participating in coalition
-
-    if(any(is.na(discount[anyProds]))){
-      stop("'discount' must include the discount factors for all products produced by firms with products in the coalition")}
-
-
-    ## re-calibrate demand and cost parameters under the assumption
-    ## that firms are currently colluding
-    if(isCollusion){
-
-      ownerPre <- object@ownerPre
-      object@ownerPre[coalition,coalition] <- 1
-      ## Calculate Demand Slope Coefficients
+    # Other conduct subclasses can override calcPrices or price-cost recovery.
+    if (!class(object)[1] %in% c("Logit", "LogitNests", "LogitNestsALM", "LogitBLP", "LogitALM",
+                                 "CES", "CESNests", "CESALM", "Linear", "LogLin"))
+      stop("Grim Trigger requires an ordinary static Bertrand demand fit")
+    originalCoalition <- coalition
+    n <- length(object@labels)
+    coalition <- ple_indices(coalition, n)
+    if (length(discount) != n || any(discount < 0 | discount >= 1, na.rm = TRUE))
+      stop("discount must contain one factor in [0,1) or NA per product")
+    active <- if (preMerger) rep(TRUE, n) else object@subset
+    if (!all(active) && methods::is(object, "Linear"))
+      stop("Grim Trigger with linear or log-linear demand requires all products to remain active")
+    coalition <- intersect(coalition, which(active))
+    if (!length(coalition)) stop("No active coalition products")
+    field <- if (preMerger) "ownerPre" else "ownerPost"
+    owner <- ple_owners(methods::slot(object, field))
+    participants <- unique(owner[coalition])
+    involved <- active & owner %in% participants
+    if (anyNA(discount[involved])) stop("Missing discount factor for a participating firm's portfolio")
+    if (isCollusion) {
+      original <- object@ownerPre
+      object@ownerPre[originalCoalition, originalCoalition] <- 1
       object <- calcSlopes(object)
-      ## Calculate marginal cost
-      object@mcPre <-  calcMC(object,TRUE)
-      object@mcPost <- calcMC(object,FALSE)
-      object@ownerPre <- ownerPre
+      object@mcPre <- calcMC(object, TRUE)
+      object@mcPost <- calcMC(object, FALSE)
+      object@ownerPre <- original
     }
-
-
-
-    psPunish <- calcProducerSurplus(object,preMerger)
-    owner    <- ownerToVec(object,preMerger)
-
-    if(preMerger){
-      ownerPre <- object@ownerPre
-      object@ownerPre[coalition,coalition] <- 1
-      ownerCoalition <- object@ownerPre
-      object@pricePre <- calcPrices(object,preMerger,...)
-      psCoord  <- calcProducerSurplus(object,preMerger)
-
-      psDefect <- psPunish
-
-      ##compute the producer surplus from defecting
-      for(c in unique(owner[coalition])){
-        thisOwner <- c==owner
-        object@ownerPre <- ownerCoalition
-        object@ownerPre[thisOwner,] <- ownerPre[thisOwner,]
-        object@pricePre <- calcPrices(object,preMerger,...)
-        psDefect[thisOwner] <- calcProducerSurplus(object,preMerger)[thisOwner]
+    priceField <- if (preMerger) "pricePre" else "pricePost"
+    cost <- if (preMerger) object@mcPre else object@mcPost
+    retention <- antitrust::getRetention(object, preMerger)
+    direction <- if (object@output) 1 else -1
+    if ("mktSize" %in% methods::slotNames(object) && is.na(object@mktSize)) {
+      warning("Missing market size: reporting profits per unit of market size")
+      object@mktSize <- 1
+    }
+    profit <- function(p) {
+      methods::slot(object, priceField) <- p
+      q <- calcQuantities(object, preMerger)
+      direction * retention * (p - cost) * q
+    }
+    # Re-solve punishment under actual ownership, including after recalibration.
+    punishment <- profit(calcPrices(object, preMerger, subset = active, ...))
+    pooled <- object
+    ownership <- methods::slot(pooled, field)
+    ownership[coalition, coalition] <- 1
+    methods::slot(pooled, field) <- ownership
+    collusive <- calcPrices(pooled, preMerger, subset = active, ...)
+    cooperate <- profit(collusive)
+    defect <- rep(NA_real_, n)
+    IC <- rep(NA, n)
+    for (firm in participants) {
+      j <- which(active & owner == firm)
+      if (identical(ownership, methods::slot(object, field))) {
+        defect[j] <- cooperate[j]
+        IC[j] <- TRUE
+        next
       }
-
-
-      ## Determine if the firm finds it profitable to cooperate or defect under
-      ## GRIM TRIGGER
-      IC <- as.vector(ownerPre %*% (psCoord/(1-discount))) >
-        as.vector(ownerPre %*% (psDefect + (psPunish*discount/(1-discount))))
-
-    }
-    else{
-
-      ownerPost <- object@ownerPost
-      object@ownerPost[coalition,coalition] <- 1
-      ownerCoalition <- object@ownerPost
-      object@pricePost <- calcPrices(object,preMerger,subset=subset,...)
-      psCoord  <- calcProducerSurplus(object,preMerger)
-
-      psDefect <- psPunish
-
-      ##compute the producer surplus from defecting
-      for(c in unique(owner[coalition])){
-        thisOwner <- c==owner
-        object@ownerPost <- ownerCoalition
-        object@ownerPost[thisOwner,] <- ownerPost[thisOwner,]
-        object@pricePost <- calcPrices(object,preMerger,subset=subset,...)
-        psDefect[thisOwner] <- calcProducerSurplus(object,preMerger)[thisOwner]
+      scale <- pmax(abs(collusive[j]), abs(collusive[j] - cost[j]), .Machine$double.eps)
+      # The whole demand system remains present as the deviator varies its
+      # portfolio prices. Divide by initial payoff scale for currency invariance.
+      magnitude <- max(sum(abs(cooperate[j])), .Machine$double.eps)
+      loss <- function(z) -sum(profit(replace(collusive, j, z * scale))[j]) / magnitude
+      positive <- methods::is(object, "CES") || methods::is(object, "LogLin")
+      trial <- function(x) if (positive) exp(x) else x
+      z <- collusive[j] / scale
+      fit <- stats::optim(if (positive) log(z) else z, function(x) loss(trial(x)), method = "BFGS",
+                          control = list(reltol = 1e-13), hessian = TRUE)
+      if (fit$convergence || any(eigen(fit$hessian, symmetric = TRUE, only.values = TRUE)$values < -1e-7))
+        stop("Unable to verify a local optimum for the deviating firm ", firm)
+      deviating <- replace(collusive, j, trial(fit$par) * scale)
+      if (methods::is(object, "Linear")) {
+        evaluated <- object
+        methods::slot(evaluated, priceField) <- deviating
+        if (any(calcQuantities(evaluated, preMerger)[active] < 0))
+          stop("Interior deviation implies negative quantities; a constrained boundary solve is required")
       }
-
-
-      IC <- as.vector(ownerPost %*% (psCoord/(1-discount))) >=
-        as.vector(ownerPost %*% (psDefect + (psPunish*discount/(1-discount))))
-
-
+      defect[j] <- profit(deviating)[j]
+      d <- discount[j]
+      IC[j] <- sum((cooperate[j] - punishment[j]) / (1 - d) + punishment[j] - defect[j]) >= 0
     }
-
-
-    result <- data.frame(Coalition=coalition,Discount=discount,Coord=psCoord,Defect=psDefect,Punish=psPunish,IC=IC)
-    rownames(result) <- object@labels
-
-    result <- result[anyProds,]
-
-
-
-    return(result)
+    out <- data.frame(Coalition = seq_len(n) %in% coalition, Discount = discount,
+                      Coord = cooperate, Defect = defect, Punish = punishment,
+                      IC = IC, row.names = object@labels)
+    out[involved, , drop = FALSE]
   }
 )

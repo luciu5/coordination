@@ -220,3 +220,27 @@ test_that("PriceLeadershipBLP accepts two-dimensional supplied points and seeded
   expect_identical(mc1@pricePre, mc2@pricePre)
   expect_identical(mc1@pricePost, mc2@pricePost)
 })
+
+test_that("a dominated stationary BLP punishment cannot certify coordination", {
+  p <- c(.125, .18, .25)
+  quality <- c(2, -2, -2)
+  alphas <- c(-20, -1)
+  weights <- c(.8, .2)
+  share <- function(prices) drop(vapply(alphas, function(a) {
+    w <- exp(quality + a * prices)
+    w / (1 + sum(w))
+  }, numeric(3)) %*% weights)
+  expect_error(ple.blp(p, share(p), ownerPre = LETTERS[1:3],
+    coalitionPre = 1:2, timingParam = .4,
+    slopes = list(alpha = -10.5, sigma = 9.5, meanval = quality),
+    integration = "provided", consDraws = c(-1, 1), integrationWeights = weights),
+    "dominated by a feasible portfolio deviation")
+})
+
+test_that("a valid margin-free BLP fit retains its zero assumption on recalibration", {
+  f <- fixture_ple_blp()
+  expect_true(methods::validObject(f))
+  refit <- calcSlopes(f)
+  expect_match(calcPriceLeadershipParams(refit)$markupSourcePre, "assumed zero")
+  expect_equal(refit@supermarkupPre, 0)
+})

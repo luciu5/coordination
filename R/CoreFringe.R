@@ -2,6 +2,8 @@
 # separate from StackelbergLogit/StackelbergCES: every active product solves
 # the same simultaneous hard-role equilibrium, with no sequential leader.
 
+#' @export
+#' @noRd
 setClass(
   "CoreFringeLogit", contains = "Logit",
   representation = representation(
@@ -32,6 +34,8 @@ setClass(
   }
 )
 
+#' @export
+#' @noRd
 setClass(
   "CoreFringeCES", contains = "CES",
   representation = representation(
@@ -442,7 +446,7 @@ setClass(
   result
 }
 
-#' Construct an exact deterministic core-fringe game.
+#' @noRd
 #' @export
 core_fringe <- function(prices, shares, margins = rep(NA_real_, length(prices)), ownerPre,
                         ownerPost = ownerPre, corePre = character(), corePost = NULL,
@@ -574,6 +578,8 @@ setMethod("calcPrices", "CoreFringeCES", function(object, preMerger = TRUE, isMa
 
 # Simultaneous role FOC diagnostics.  The raw Logit derivatives are retained
 # for Bertrand/Cournot, while CES reports the equivalent Lerner FOC wedge.
+#' @noRd
+#' @export
 core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
   if (!methods::is(object, "CoreFringeLogit") && !methods::is(object, "CoreFringeCES")) stop("object must be a CoreFringeLogit or CoreFringeCES")
   st <- .cf_state(object, preMerger); n <- length(object@shares)
@@ -642,6 +648,8 @@ core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
        activeRoles = .cf_roles(st$owner, st$core, st$subset), status = "evaluated")
 }
 
+#' @noRd
+#' @export
 core_fringe_simulate <- function(object, ownerPost = object@firmOwnerPost, corePost = NULL,
                                   mcDelta = object@mcDelta, subset = object@subset,
                                   revenueRetentionPost = antitrust::getRetention(object, FALSE), ...) {

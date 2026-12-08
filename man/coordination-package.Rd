@@ -4,11 +4,13 @@
 \name{coordination-package}
 \alias{coordination}
 \alias{coordination-package}
-\title{coordination: Coordinated Effects Models for Antitrust Analysis}
+\title{Coordinated effects and strategic conduct in merger analysis}
 \description{
-Coordinated-effects models for merger analysis built on the structural
-demand and cost calibration infrastructure provided by the
-\pkg{antitrust} package.
+Use \code{\link{ple}} for observed margins or \code{\link{ple_equilibrium}}
+for known costs and demand. Evaluate repeated-game sustainability with
+\code{\link{calcProducerSurplusGrimTrigger}} on a static Bertrand fit.
+Use \code{\link{stackelberg}} for strategic followers or
+\code{\link{core_fringe}} for an atomistic fringe.
 }
 \seealso{
 Useful links:

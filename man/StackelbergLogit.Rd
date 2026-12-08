@@ -49,7 +49,7 @@ stackelberg_simulate(object,
   \item{prices}{Observed product prices, or an active/full price vector for
     residual diagnostics.}
   \item{shares, margins}{Observed unconditional
-    quantity shares, and proportional observed margins.}
+    quantity shares for Logit or revenue shares for CES, and proportional observed margins.}
   \item{ownerPre, ownerPost}{One firm ID per product before and after the
     intervention.  Partial-control matrices are rejected.}
   \item{leadersPre, leadersPost}{Firm IDs that choose in the first stage.
@@ -87,7 +87,11 @@ Output markets and CES use the positive domain.}
   \item{object}{A \code{StackelbergLogit} object.}
   \item{leaderActions}{Prices for Bertrand or quantities for Cournot, one per
     active leader product.}
-  \item{method}{Analytic or implicit-Jacobian follower response route.}
+  \item{method}{Analytic or implicit-Jacobian follower response route.
+    Rows correspond to follower products and columns to leader products. For
+    follower first-order conditions F = 0 the matrix equals minus the inverse
+    follower-action Jacobian times the leader-action Jacobian. Actions are
+    prices for Bertrand and quantities for Cournot.}
   \item{preMerger}{Whether the pre-intervention state is selected.}
   \item{start}{Optional follower-action starting values.}
   \item{quantities}{Optional active or full quantity vector for Cournot
