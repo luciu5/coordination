@@ -14,7 +14,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 How does an ownership change interact with firms' roles? This guide compares
 sequential Stackelberg leadership with a simultaneous core-fringe game. Both are
 noncooperative; neither is the PLE coordinated coalition. Use
-**coordination 0.1.0** and compatible **antitrust >= 0.99.43**. The illustrative
+**coordination 0.1.0** and compatible **antitrust >= 0.99.43.9000**. The illustrative
 Logit inputs use currency per unit and inside quantity per period.
 
 | Game | Strategic choices |
@@ -59,8 +59,8 @@ costs remain calibrated from the original fit in `stackelberg_simulate()`.
 ## A simultaneous core and atomistic fringe
 
 The next baseline has A and B in the strategic core. Its merger creates one
-core firm; C and D remain fringe. An ownership change requires the intended
-post-core IDs explicitly.
+core firm; C and D remain fringe. With the one-step constructor below,
+supply the post-core IDs explicitly when changing ownership.
 
 ```{r core-fringe-scenario}
 core_fit <- coordination::core_fringe(prices = prices, shares = shares,
@@ -95,6 +95,26 @@ for the required firm-ID vectors.
 stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
           coordination::core_fringe_residuals(core_merger, FALSE)$max < 1e-5)
 ```
+
+## Follow a merger with cost savings
+
+Supply only the ownership changes by product label. When no leader or core
+change is specified, a firm inherits the role of its active constituent
+products. Here A retains leadership after acquiring B's product. The cost
+saving applies to that product after the merger has already changed prices.
+
+```{r leader-path}
+merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger")
+proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
+path <- antitrust::simulate(leader_fit, proposal)
+antitrust::summary(path)
+antitrust::calcPrices(path)
+```
+
+The same grammar works for `core_fit`. Continue a path with another
+`antitrust::simulate(path, proposal)` call. Cost changes compound, and
+products that exit stay out. These native games use fixed product sets
+with optional exits.
 
 ## How a follower response enters the leader condition
 

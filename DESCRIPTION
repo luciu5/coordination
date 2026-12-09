@@ -10,7 +10,7 @@ Authors@R: c(person("Charles", "Taragin", email = "ctaragin+antitrustr@gmail.com
                   )
 Maintainer: Charles Taragin <ctaragin+antitrustr@gmail.com>
 Author: Charles Taragin [aut, cre], David Benson [ctb]
-Imports: methods, BB, nleqslv, numDeriv, antitrust (>= 0.99.43)
+Imports: methods, BB, nleqslv, numDeriv, antitrust (>= 0.99.43.9000)
 Suggests: testthat, knitr, rmarkdown
 VignetteBuilder: knitr
 Encoding: UTF-8
@@ -35,6 +35,7 @@ Collate:
     'StackelbergLogit.R'
     'StackelbergCES.R'
     'CoreFringe.R'
+    'RoleCounterfactuals.R'
     'RevenueRetention.R'
     'LeadershipGame.R'
     'PriceLeadershipFunctions.R'

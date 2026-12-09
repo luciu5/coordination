@@ -171,12 +171,12 @@ stackelberg_logit_h <- function(shares, owner, leaders,
 .sk_active <- function(object, preMerger, subset) {
   n <- length(object@shares)
   if (missing(subset) || is.null(subset)) {
-    subset <- if (preMerger) rep(TRUE, n) else object@subset
+    subset <- .coord_chain_subset(object, preMerger)
   }
   if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) {
     stop("'subset' must be a logical vector with at least one active product")
   }
-  if (preMerger && !all(subset)) {
+  if (preMerger && !identical(unname(subset), unname(.coord_chain_subset(object, TRUE)))) {
     stop("partial pre-merger subsets are unsupported; use subset only for the post state")
   }
   subset
@@ -521,6 +521,10 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
       return(out)
     }
   }
+  active <- .coord_chain_subset(object, preMerger)
+  if (preMerger && !all(active)) {
+    return(.coord_promoted_logit_shares(object, active, revenue))
+  }
   callNextMethod()
 })
 
@@ -795,7 +799,6 @@ setMethod("calcPrices", "StackelbergLogit", function(object, preMerger = TRUE,
   }
   out <- rep(NA_real_, length(object@shares))
   out[subset] <- p
-  if (preMerger) out[!subset] <- object@prices[!subset]
   names(out) <- object@labels
   out
 })
@@ -1309,11 +1312,17 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
                                  revenueRetentionPost = antitrust::getRetention(object, FALSE), ...) {
   dots <- list(...)
   if (length(dots)) stop("unsupported Stackelberg simulation arguments: ", paste(names(dots), collapse = ", "))
+  if (!methods::is(object, "StackelbergLogit") && !methods::is(object, "StackelbergCES")) {
+    stop("object must be a StackelbergLogit or StackelbergCES")
+  }
   object <- antitrust::setRetention(object, retentionPost = revenueRetentionPost)
+  if (!is.null(names(ownerPost))) {
+    ownerPost <- .coord_ownership(ownerPost, object@labels, .coord_chain_subset(object, TRUE),
+                                 object@firmOwnerPost)
+  }
   if (methods::is(object, "StackelbergCES")) {
     return(.ces_stackelberg_simulate(object, ownerPost, leadersPost, mcDelta, subset))
   }
-  if (!methods::is(object, "StackelbergLogit")) stop("object must be a StackelbergLogit or StackelbergCES")
   n <- length(object@shares)
   ownerPostWasSame <- identical(as.character(ownerPost), object@firmOwnerPost)
   ownerPost <- .sk_ids(ownerPost, "ownerPost", n)

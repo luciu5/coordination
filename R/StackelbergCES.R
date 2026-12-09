@@ -487,7 +487,6 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
   p <- if (method == "implicit") .ces_implicit_price_root(object, preMerger, subset) else
     .ces_price_root(object, preMerger, subset, ...)
   out <- rep(NA_real_, length(object@shares)); out[subset] <- p
-  if (preMerger) out[!subset] <- object@prices[!subset]
   names(out) <- object@labels; out
 })
 

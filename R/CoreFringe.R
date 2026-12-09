@@ -215,7 +215,8 @@ setClass(
 }
 
 .cf_state <- function(object, preMerger, subset = NULL) {
-  n <- length(object@shares); if (is.null(subset)) subset <- if (preMerger) rep(TRUE, n) else object@subset
+  n <- length(object@shares)
+  if (is.null(subset)) subset <- .coord_chain_subset(object, preMerger)
   subset <- .cf_subset(subset, n)
   state <- if (preMerger) {
     list(subset = subset, owner = object@firmOwnerPre, core = object@corePre,
@@ -533,12 +534,16 @@ setMethod("calcShares", "CoreFringeLogit", function(object, preMerger = TRUE,
       return(out)
     }
   }
+  active <- .coord_chain_subset(object, preMerger)
+  if (preMerger && !all(active)) {
+    return(.coord_promoted_logit_shares(object, active, revenue))
+  }
   callNextMethod()
 })
 
 setMethod("calcPrices", "CoreFringeLogit", function(object, preMerger = TRUE, isMax = FALSE, subset, ...) {
   if (isTRUE(isMax)) stop("isMax = TRUE is not implemented for CoreFringeLogit")
-  if (missing(subset)) subset <- if (preMerger) rep(TRUE, length(object@shares)) else object@subset
+  if (missing(subset)) subset <- .coord_chain_subset(object, preMerger)
   subset <- .cf_subset(subset, length(object@shares))
   if (.coord_mixed_retention(object, preMerger, subset)) {
     out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
@@ -560,20 +565,24 @@ setMethod("calcPrices", "CoreFringeLogit", function(object, preMerger = TRUE, is
     p <- positive
   }
   out <- rep(NA_real_, length(object@shares)); out[subset] <- p
-  if (preMerger) out[!subset] <- object@prices[!subset]
+  if (preMerger && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
   names(out) <- object@labels
   out
 })
 setMethod("calcPrices", "CoreFringeCES", function(object, preMerger = TRUE, isMax = FALSE, subset, ...) {
   if (isTRUE(isMax)) stop("isMax = TRUE is not implemented for CoreFringeCES")
-  if (missing(subset)) subset <- if (preMerger) rep(TRUE, length(object@shares)) else object@subset
+  if (missing(subset)) subset <- .coord_chain_subset(object, preMerger)
   subset <- .cf_subset(subset, length(object@shares))
   if (.coord_mixed_retention(object, preMerger, subset)) {
     out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
     names(out) <- object@labels; return(out)
   }
-  if (isTRUE(isMax)) stop("isMax = TRUE is not implemented for CoreFringeCES")
-  if (missing(subset)) subset <- if (preMerger) rep(TRUE, length(object@shares)) else object@subset; subset <- .cf_subset(subset, length(object@shares)); p <- .cf_ces_root(object, preMerger, subset); out <- rep(NA_real_, length(object@shares)); out[subset] <- p; if (preMerger) out[!subset] <- object@prices[!subset]; names(out) <- object@labels; out
+  p <- .cf_ces_root(object, preMerger, subset)
+  out <- rep(NA_real_, length(object@shares))
+  out[subset] <- p
+  if (preMerger && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
+  names(out) <- object@labels
+  out
 })
 
 # Simultaneous role FOC diagnostics.  The raw Logit derivatives are retained
@@ -656,6 +665,10 @@ core_fringe_simulate <- function(object, ownerPost = object@firmOwnerPost, coreP
   object <- antitrust::setRetention(object, retentionPost = revenueRetentionPost)
   if (!methods::is(object, "CoreFringeLogit") && !methods::is(object, "CoreFringeCES")) stop("object must be a CoreFringeLogit or CoreFringeCES")
   if (length(list(...))) stop("unsupported core-fringe simulation arguments: ", paste(names(list(...)), collapse = ", "))
+  if (!is.null(names(ownerPost))) {
+    ownerPost <- .coord_ownership(ownerPost, object@labels, .coord_chain_subset(object, TRUE),
+                                 object@firmOwnerPost)
+  }
   n <- length(object@shares); ownerSame <- identical(as.character(ownerPost), object@firmOwnerPost); ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
   if (is.null(corePost)) { if (!ownerSame) stop("corePost must be supplied when ownerPost changes the ownership partition"); corePost <- object@corePost } else corePost <- .cf_ids(corePost, "corePost")
   if (any(!corePost %in% unique(ownerPost))) stop("corePost contains an unknown firm ID")
