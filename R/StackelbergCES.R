@@ -202,6 +202,11 @@ setClass(
 #' @return A list with product-level \code{margins}, firm revenue shares
 #'   \code{R}, the outside revenue share \code{r0}, and conduct-specific
 #'   response diagnostics.
+#' @examples
+#' stackelberg_ces_multipliers(
+#'   r = c(.20, .18, .16), owner = c("A", "B", "C"), leaders = "A",
+#'   gamma = 3, conduct = "bertrand", subset = rep(TRUE, 3)
+#' )$margins
 #' @export
 stackelberg_ces_multipliers <- function(r, owner, leaders, gamma, conduct,
                                         subset) {

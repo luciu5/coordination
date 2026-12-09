@@ -200,6 +200,13 @@ ple <- function(
 #' cooperation payoff less deviation payoff. This difference alone cannot
 #' establish whether coordination is sustainable.
 #' @seealso \code{\link{ple}}, \code{\link{ple_equilibrium}}
+#' @examples
+#' fit <- ple(
+#'   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+#'   margins = c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
+#'   coalitionPre = 1:3, leader = "A", insideSize = 1000
+#' )
+#' calcPriceLeadershipParams(fit)[c("supermarkup", "critical")]
 NULL
 
 #' @rdname leadership-results

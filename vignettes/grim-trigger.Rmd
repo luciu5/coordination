@@ -11,122 +11,115 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-Grim Trigger compares the profit from continued coordination with one period of
-defection followed by Bertrand punishment forever. This is a sustainability
-condition under a specified repeated game, not evidence that coordination
-actually occurs. Use **coordination 0.1.0** and compatible **antitrust >= 0.99.43**.
-Prices are currency per unit; inside size is units sold per period.
+Grim Trigger asks whether firms earn more by continuing to coordinate or by
+deviating once and facing Bertrand competition thereafter. A higher discount
+factor gives future profits more weight. Use **coordination 0.1.0** and
+**antitrust >= 0.99.43.9000**.
 
-## Reuse a Bertrand model
+## Fit a Bertrand market and simulate the merger
 
 Firm A owns products 1 and 2 before the merger. Afterwards B also owns product 4.
-The coalition indices `c(1,3)` select products associated with two distinct
-firms, and the IC comparison includes every product in those firms' portfolios.
+Coalition indices `c(1, 3)` select A and B. The payoff comparison includes all
+products owned by each of these firms. Prices are currency per unit, and
+inside size is units sold per period.
 
 ```{r grim-fit}
 library(antitrust)
 library(coordination)
-fit <- antitrust::logit(
+product_labels <- c("Prod1", "Prod2", "Prod3", "Prod4")
+owners_pre <- c("A", "A", "B", "C")
+owners_post <- c("A", "A", "B", "B")
+fit <- antitrust::calibrate(
+  "logit", "bertrand",
   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
-  margins = c(.40, .38, .35, .25),
-  ownerPre = c("A", "A", "B", "C"),
-  ownerPost = c("A", "A", "B", "B"), insideSize = 1000
+  margins = c(.40, .38, .35, .25), ownerPre = owners_pre,
+  insideSize = 1000, labels = product_labels
 )
-result <- calcProducerSurplusGrimTrigger(fit, coalition = c(1, 3),
-  discount = rep(.8, 4), preMerger = TRUE)
-knitr::kable(result, digits = 3)
+merger <- antitrust::counterfactual(ownership = c(Prod4 = "B"))
+merged <- antitrust::simulate(fit, merger)
+coalition <- c(1, 3)
+discount <- rep(.8, length(product_labels))
+pre <- calcProducerSurplusGrimTrigger(fit, coalition, discount)
+post <- calcProducerSurplusGrimTrigger(merged, coalition, discount, preMerger = FALSE)
+knitr::kable(pre, digits = 3)
 ```
 
-`Coord`, `Defect` and `Punish` are single-period producer surplus in currency.
-`Discount` is a factor in [0, 1), not an interest rate.
-All products of a participating firm need valid factors, including product 2
-although it was not listed as a coalition index. `IC` is a firm-portfolio
-comparison repeated on that firm's product rows, not an independent product
-decision. `Coalition` marks membership and should not be summed as a profit.
+`Coord`, `Defect` and `Punish` are single-period profits in currency. At a
+discount factor of .8, A prefers to keep coordinating and B prefers to
+deviate. The firm-level decision `IC` appears on every product row owned
+by that firm.
 
-## Aggregate portfolios and change patience
+## Compare firms before and after the merger
 
-For a common factor delta within a firm, compare
-`C/(1-delta)` with `D + delta*P/(1-delta)`, where C, D and P sum **all** its
-product profits. A higher factor gives future punishment more weight. The next
-small sensitivity reuses the existing fitted object and changes only the
-specified discount and ownership state selected by `preMerger`.
+Sum each firm's product profits before comparing the two strategies. With a
+common factor $\delta$, continued coordination is worth $C/(1-\delta)$.
+Deviating is worth $D+\delta P/(1-\delta)$ because punishment starts in the
+following period. The single-period payoffs $C$, $D$ and $P$ stay the same
+as $\delta$ changes.
 
 ```{r grim-sensitivity}
-firm_ids <- list(pre = c("A", "A", "B", "C"),
-                 post = c("A", "A", "B", "B"))
-portfolio_results <- do.call(rbind, lapply(c(TRUE, FALSE), function(pre) {
-  state <- if (pre) "pre" else "post"
-  do.call(rbind, lapply(c(.05, .8), function(delta) {
-    out <- calcProducerSurplusGrimTrigger(fit, coalition = c(1, 3),
-      discount = rep(delta, 4), preMerger = pre)
-    firms <- firm_ids[[state]][match(rownames(out), fit@labels)]
-    do.call(rbind, lapply(unique(firms), function(firm) {
-      rows <- firms == firm
-      C <- sum(out$Coord[rows]); D <- sum(out$Defect[rows])
-      P <- sum(out$Punish[rows])
-      data.frame(state = state, firm = firm, discount = delta,
-        coord = C, defect = D, punish = P,
-        repeated_game_gain = C/(1-delta) - D - delta*P/(1-delta),
-        IC = all(out$IC[rows]))
-    }))
-  }))
-}))
+portfolio_payoffs <- function(payoffs, owners, state) {
+  firms <- owners[match(rownames(payoffs), product_labels)]
+  totals <- rowsum(payoffs[c("Coord", "Defect", "Punish")], firms)
+  ic <- tapply(payoffs$IC, firms, all)
+  data.frame(state = state, firm = rownames(totals), totals,
+             IC_80 = unname(ic[rownames(totals)]), row.names = NULL)
+}
+portfolio_results <- rbind(portfolio_payoffs(pre, owners_pre, "before"),
+                           portfolio_payoffs(post, owners_post, "after"))
+gain <- function(delta) {
+  with(portfolio_results, Coord / (1 - delta) - Defect - delta * Punish / (1 - delta))
+}
+portfolio_results$gain_05 <- gain(.05)
+portfolio_results$gain_80 <- gain(.8)
 knitr::kable(portfolio_results, digits = 3)
 ```
 
-Read `repeated_game_gain` in discounted currency. Positive values favor
-continued coordination. Compare the low/high discount rows within a state;
-then compare the pre/post rows for a given firm and discount. A post-merger
-portfolio can include an additional product, so comparisons must preserve the
-correct ownership state. These illustrative values are safely away from an
-exact indifference boundary.
+`gain_05` and `gain_80` are the discounted gains from continuing to
+coordinate at factors .05 and .8. Positive values favor coordination.
+B prefers to deviate at .8 before the merger and to cooperate at the same
+factor after acquiring product 4.
 
 ```{r portfolio-check, include=FALSE}
-stopifnot(all(portfolio_results$IC ==
-                (portfolio_results$repeated_game_gain >= 0)),
-          any(!portfolio_results$IC[portfolio_results$discount == .05]),
-          any(portfolio_results$IC[portfolio_results$discount == .8]))
+stopifnot(nrow(portfolio_results) == 4L,
+          all(portfolio_results$IC_80 == (portfolio_results$gain_80 >= 0)),
+          any(portfolio_results$gain_05 < 0),
+          any(portfolio_results$gain_80 >= 0))
 ```
 
-## Calibration assumptions and limitations
+## Read the critical discount factor
 
-The main workflow uses `isCollusion = FALSE`, which preserves demand/cost
-parameters calibrated from ordinary baseline ownership. Setting
-`isCollusion = TRUE` **recalibrates demand and cost** under an assumed baseline
-coalition. It recovers costs from portfolio margins at observed prices,
-then uses those costs for punishment and deviation under the selected ownership
-and cost scenario. This calibration needs the original market observations
-and equal historical retention on products priced jointly. After market
-promotion, use the previously calibrated parameters to evaluate incentives.
-If all active Logit products are priced jointly and demand has no outside
-good, moving all prices together leaves quantities unchanged. The pooled game
-then has no finite interior optimum. Mixed Logit can have several locally optimal prices for one
-portfolio. Grim Trigger excludes BLP until it can verify the relevant optima.
-
-The simplified portfolio inequality above assumes a common factor within each
-firm. The API allows product-specific inputs; that general case must be
-interpreted using its actual discounted portfolio calculation. Under weak incentive compatibility, indifference sustains cooperation in either state.
-When $D>P$, the critical common factor is $\delta_f^*=(D-C)/(D-P)$.
-Keep the original payoff inequality if the denominator is zero or negative.
+When deviation pays more than punishment ($D>P$), the firm cooperates at or
+above the critical factor $(D-C)/(D-P)$. The horizontal line shows .8.
 
 ```{r grim-thresholds, fig.width=5, fig.height=3.2, fig.alt="Critical discount factors for firms A and B before and after their portfolio changes."}
-one <- subset(portfolio_results, discount == .8)
-threshold <- with(one, ifelse(defect > punish, (defect-coord)/(defect-punish), NA))
-barplot(threshold, names.arg = paste(one$state, one$firm),
+threshold <- with(portfolio_results,
+                  ifelse(Defect > Punish, (Defect - Coord) / (Defect - Punish), NA))
+barplot(threshold, names.arg = paste(portfolio_results$state, portfolio_results$firm),
         ylab = "Critical discount factor", col = "steelblue")
 abline(h = .8, lty = 2)
 ```
 
-At a discount factor of .8 firm B would deviate before the merger. After
-adding product 4 to its portfolio it prefers continued coordination.
-The deviation calculation holds its rivals' collusive prices fixed during
-the deviation period.
+## Notes and limits
 
-The method dispatches on compatible antitrust Bertrand models, including several
-demand subclasses. Compatibility does not establish empirical adequacy or a
-unique collusive outcome. See `?calcProducerSurplusGrimTrigger` for the full
-contract, the [PLE identification guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)) for a different
-calibration question, and the
-[model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
-for the longer repeated-game discussion.
+- `IC` describes incentives under this repeated game. Whether firms actually
+  coordinate is an empirical question. In the deviation period, rival firms
+  hold their collusive prices fixed. Every product of
+  a participating firm needs a discount factor in $[0,1)$. With
+  product-specific factors, use the original discounted portfolio payoff
+  inequality. That inequality also applies when $D \le P$ and permits
+  cooperation at equality.
+- The default `isCollusion = FALSE` retains the calibrated demand and
+  costs. With `isCollusion = TRUE`, portfolio margins under the assumed
+  historical coalition recalibrate demand and costs before the payoff
+  comparisons. This needs the original observations and equal historical
+  retention across jointly priced products. After market promotion, use
+  the previously calibrated parameters.
+- Joint pricing of every active Logit product requires an outside good for
+  a finite interior optimum. BLP portfolios can have several locally optimal
+  prices, and Grim Trigger currently excludes that demand model.
+
+See `?calcProducerSurplusGrimTrigger` for the full method. The price
+leadership guide covers a separate calibration question, and the model
+reference discusses repeated-game assumptions in more detail.
+[Price leadership guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)) · [Model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)

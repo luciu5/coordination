@@ -7,24 +7,27 @@ fringe. Demand, costs and ownership conventions build on the R package
 
 ## Development installation
 
-Install the compatible antitrust candidate before coordination.
+Install antitrust 0.99.43.9000 or later before coordination.
 
 ```r
 remotes::install_github("luciu5/antitrust")
 remotes::install_github("luciu5/coordination")
 ```
 
-## Available games
+## Choose a workflow
 
-| Model | Public entry point | Demand and conduct |
+| Model | Use it to study | Workflow |
 | --- | --- | --- |
-| Price leadership equilibrium | `ple()`, `ple.blp()` | Coordinated pricing with Logit or BLP demand |
-| Grim Trigger sustainability | `calcProducerSurplusGrimTrigger()` | Repeated-game analysis for static Bertrand Logit (including nested and ALM), CES (including nested and ALM), linear and log-linear demand |
-| Firm-level Stackelberg | `stackelberg()` | Noncooperative leader/follower Logit or output CES, Bertrand or Cournot |
-| Core-fringe | `core_fringe()` | A noncooperative strategic core and fringe, Logit or output CES |
+| Firm-level Stackelberg | Strategic leaders who anticipate followers' responses under Logit or output CES, with Bertrand or Cournot actions | Fit with `coordination::stackelberg()`. Apply an antitrust `counterfactual()` with `antitrust::simulate()` and use `add_step()` for a path. |
+| Core-fringe | A simultaneous strategic core facing an atomistic fringe under Logit or output CES | Fit with `core_fringe()`. Use the same antitrust counterfactual workflow for one change or a path. |
+| Price leadership equilibrium | Coordinated pricing and firm-level incentive constraints with Logit or BLP demand | Use the model-specific `ple()` or `ple.blp()` constructor and read `calcPriceLeadershipParams()`. For known Logit primitives, use `ple_equilibrium()`. |
+| Grim Trigger sustainability | A coalition's deviation and punishment payoffs in a repeated game | Fit an ordinary static Bertrand market with `antitrust::calibrate()` and pass the fit to `calcProducerSurplusGrimTrigger()`. For merger payoffs, pass the solved result of `antitrust::simulate()`. |
 
-The role games are separate from coordinated PLE and from antitrust's legacy
-quantity Stackelberg model. Their examples use explicit firm and role IDs.
+Stackelberg and core-fringe support the shared antitrust scenario and path
+methods. The established price leadership and Grim Trigger interfaces have
+their own scenario arguments and results. For the noncooperative role model,
+qualify `coordination::stackelberg()` because antitrust also exports a quantity
+model named `stackelberg()`.
 
 ## A small ownership scenario
 
@@ -41,9 +44,8 @@ fit <- coordination::core_fringe(
   margins = c(.40, .38, .35, .25), ownerPre = c("A", "B", "C", "D"),
   corePre = c("A", "B"), conduct = "bertrand", insideSize = 1000
 )
-merger <- coordination::core_fringe_simulate(
-  fit, ownerPost = c("A", "A", "C", "D"), corePost = "A"
-)
+proposal <- antitrust::counterfactual(ownership = c(Prod2 = "A"))
+merger <- antitrust::simulate(fit, proposal)
 data.frame(
   price_pre = antitrust::calcPrices(fit, preMerger = TRUE),
   price_post = antitrust::calcPrices(merger, preMerger = FALSE)
@@ -51,13 +53,16 @@ data.frame(
 ```
 
 Read price changes relative to each product's fitted pre-merger price. The
-[role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) explains the fringe assumption,
-explicit post-merger role IDs and equilibrium diagnostics.
+[role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) explains
+how A inherits its core role, how to specify a different role, and how to
+check and continue a simulation.
 
 ## Task guides
 
-The source guides remain available while rendered documentation is prepared.
-An ordinary installation does not require a document builder.
+Coordination's source guides are linked below. The
+[antitrust R-universe page](https://luciu5.r-universe.dev/antitrust) provides
+rendered guides for the shared dependency. An ordinary installation does not
+require a document builder.
 
 | Question | Guide |
 | --- | --- |
@@ -65,35 +70,22 @@ An ordinary installation does not require a document builder.
 | Can participating firms sustain coordination? | [Grim Trigger](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd) |
 | How do leader/core roles affect an ownership scenario? | [Noncooperative roles](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) |
 
-## Migrating from antitrust
+## Model-specific notes
 
-Use `coordination::ple()` or `coordination::ple.blp()` for observed
-prices, shares and margins. For known Logit primitives use
-`coordination::ple_equilibrium()`. Fit ordinary Bertrand demand using
-`antitrust::logit()` and pass that object to
-`coordination::calcProducerSurplusGrimTrigger(fit, coalition, discount)`.
-BLP demand is supported for price leadership. Grim Trigger excludes BLP because a
-stationary portfolio price can miss a profitable deviation under heterogeneous demand.
-Refit earlier leadership objects to obtain new regime payoffs. Both leadership
-constructors now use ordinary Bertrand reference prices and the same default
-leadership regime. Named discount factors refer to the original owner IDs.
-The worked guide reproduces a published positive-markup equilibrium.
+Price leadership supports BLP demand. Grim Trigger supports Logit and CES
+(including nested and ALM), linear and log-linear demand. For BLP, a stationary
+portfolio price can miss a profitable deviation, so that model is outside the
+Grim Trigger implementation.
 
-Qualify `coordination::stackelberg()` for a firm-role Logit/CES game.
-The legacy `antitrust::stackelberg()` has a different demand and conduct
-contract. Input Logit role games allow signed counterfactual rates by default.
+Refit earlier price-leadership objects to obtain comparisons under the current
+regime. Both leadership constructors use ordinary Bertrand reference prices and
+the same default leadership regime. Named discount factors refer to the original
+owner IDs. The price-leadership guide reproduces a published positive-markup
+equilibrium.
 
-The [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md) retains the longer
-identification, portfolio and deterministic BLP notes. All teaching examples use
-public APIs and in-memory inputs; no Bayesian fitting toolchain is required.
-
-## Contributor release certification
-
-The coordinated-release minimum is `antitrust >= 0.99.43`. Maintainers can select
-**Release certification** in the workflow and supply a full 40-character
-antitrust candidate SHA. That workflow verifies the selected source and records
-requested and resolved revisions. Those certification inputs are separate from
-the ordinary installation commands above.
+All teaching examples use public APIs and in-memory inputs. The
+[model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
+covers identification, portfolio deviations and deterministic BLP integration.
 
 ## References
 

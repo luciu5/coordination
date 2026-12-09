@@ -151,6 +151,9 @@ setClass(
 #' @param subset Logical vector indicating active products.
 #' @return A numeric vector of product-level action multipliers; inactive
 #'   products are \code{NA}.
+#' @examples
+#' stackelberg_logit_h(shares = c(.20, .18, .16),
+#'                    owner = c("A", "B", "C"), leaders = "A")
 #' @export
 stackelberg_logit_h <- function(shares, owner, leaders,
                                 conduct = c("bertrand", "cournot"),

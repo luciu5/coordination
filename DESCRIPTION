@@ -26,6 +26,7 @@ Description: Coordinated-effects models for merger analysis built on the
     It also provides separate noncooperative firm-level Stackelberg Logit and
     output-market CES price/quantity games and strategic core-fringe models.
 URL: https://github.com/luciu5/coordination
+BugReports: https://github.com/luciu5/coordination/issues
 License: CC0
 LazyLoad: yes
 Collate:

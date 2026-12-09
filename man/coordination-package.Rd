@@ -10,12 +10,24 @@ Use \code{\link{ple}} for observed margins or \code{\link{ple_equilibrium}}
 for known costs and demand. Evaluate repeated-game sustainability with
 \code{\link{calcProducerSurplusGrimTrigger}} on a static Bertrand fit.
 Use \code{\link{stackelberg}} for strategic followers or
-\code{\link{core_fringe}} for an atomistic fringe.
+\code{\link{core_fringe}} for an atomistic fringe. The role games support
+\link[=coordination-counterfactuals]{counterfactual paths}.
+}
+\examples{
+fit <- core_fringe(
+  prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+  margins = c(.40, .38, .35, .25), ownerPre = c("A", "B", "C", "D"),
+  corePre = c("A", "B"), insideSize = 1000
+)
+proposal <- antitrust::counterfactual(ownership = c(Prod2 = "A"))
+antitrust::calcPriceDelta(antitrust::simulate(fit, proposal))
+
 }
 \seealso{
 Useful links:
 \itemize{
   \item \url{https://github.com/luciu5/coordination}
+  \item Report bugs at \url{https://github.com/luciu5/coordination/issues}
 }
 
 }

@@ -32,3 +32,7 @@ Compute the closed-form product-level action multipliers used by the
 Stackelberg Logit best responses. This helper is public so downstream
 packages can reuse the same validated equilibrium coefficients.
 }
+\examples{
+stackelberg_logit_h(shares = c(.20, .18, .16),
+                   owner = c("A", "B", "C"), leaders = "A")
+}

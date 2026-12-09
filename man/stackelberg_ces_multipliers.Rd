@@ -30,3 +30,9 @@ Compute the CES firm-level margin multipliers used by the Stackelberg
 equilibrium equations. This helper is public so downstream packages can
 reuse the same validated equilibrium coefficients.
 }
+\examples{
+stackelberg_ces_multipliers(
+  r = c(.20, .18, .16), owner = c("A", "B", "C"), leaders = "A",
+  gamma = 3, conduct = "bertrand", subset = rep(TRUE, 3)
+)$margins
+}

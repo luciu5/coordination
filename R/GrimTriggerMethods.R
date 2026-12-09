@@ -1,4 +1,4 @@
-#' @importClassesFrom antitrust Bertrand
+#' @importClassesFrom antitrust AntitrustFit Bertrand
 NULL
 
 #' @title Grim Trigger Sustainability Analysis
@@ -32,14 +32,19 @@ NULL
 #'     at least as large as the surplus from a one-period portfolio deviation and receiving
 #'     discounted Bertrand surplus for all subsequent periods under Grim Trigger.}
 #'
-#' @param object A static Bertrand Logit (including nested and ALM), CES
-#'   (including nested and ALM), linear or log-linear demand fit. Linear and log-linear games require every product to remain active. AIDS price-change
+#' @param object An \code{\link[antitrust:AntitrustFit-class]{AntitrustFit}}
+#'   or a solved static Bertrand model. Supported demand includes Logit
+#'   (including nested and ALM), CES (including nested and ALM), linear and
+#'   log-linear. Linear and log-linear games require every product to remain active. AIDS price-change
 #'   fits and specialized conduct classes lack this fixed-rival response implementation.
 #'   BLP demand can have multiple portfolio profit maxima. Grim Trigger does
 #'   not yet verify the best deviation and punishment prices for this demand.
 #'   Logit joint pricing of every active product requires an outside good
 #'   for a finite interior optimum.
-#' @param preMerger If TRUE, returns pre-merger outcome. If FALSE, returns post-merger outcome. Default is TRUE.
+#' @param preMerger Select the baseline (\code{TRUE}) or the post-merger
+#'   outcome (\code{FALSE}). An \code{AntitrustFit} supplies the baseline.
+#'   To evaluate a merger, call \code{antitrust::simulate()} and pass its
+#'   solved result with \code{preMerger = FALSE}.
 #' @param coalition A length c vector of integers indicating the index of the products participating in the coalition.
 #' @param discount A length k vector of values in [0,1) that
 #' represent the product-specific discount factor for all products
@@ -55,11 +60,36 @@ NULL
 #' @references Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
 #' for merger analysis"
 #' @seealso \code{\link{ple}} for the price leadership (partial coordination) model
+#' @examples
+#' fit <- antitrust::calibrate(
+#'   "logit", "bertrand",
+#'   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+#'   margins = c(.40, .38, .35, .25), ownerPre = c("A", "A", "B", "C"),
+#'   insideSize = 1000
+#' )
+#' # Test a coalition of A and B. A's payoff includes both its products.
+#' calcProducerSurplusGrimTrigger(fit, coalition = c(1, 3), discount = rep(.8, 4))
 #' @keywords methods
 setGeneric (
   name= "calcProducerSurplusGrimTrigger",
   def=function(object,...){standardGeneric("calcProducerSurplusGrimTrigger")}
 )
+
+#' @rdname GrimTrigger-methods
+#' @export
+setMethod("calcProducerSurplusGrimTrigger", "AntitrustFit",
+          function(object, coalition, discount, preMerger = TRUE, isCollusion = FALSE, ...) {
+  if (!isTRUE(preMerger)) {
+    stop("An AntitrustFit describes the baseline market. ",
+         "For post-merger payoffs, call antitrust::simulate() and use the solved model.",
+         call. = FALSE)
+  }
+  if (!methods::is(object@model, "Bertrand")) {
+    stop("Grim Trigger requires an ordinary static Bertrand demand fit", call. = FALSE)
+  }
+  calcProducerSurplusGrimTrigger(object@model, coalition = coalition, discount = discount,
+                               preMerger = TRUE, isCollusion = isCollusion, ...)
+})
 
 
 # With no outside good, a common price shift leaves all Logit quantities

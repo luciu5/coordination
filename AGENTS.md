@@ -7,3 +7,9 @@ Preserve uncommitted local changes and unrelated branches or worktrees.
 Coordination conduct models reuse antitrust structural models and common counterfactual machinery.
 
 Test economic behavior and cross-package integration where relevant. Run proportionate checks and report what actually ran; distinguish ordinary checks from extended statistical validation.
+
+## Release certification
+
+Maintainers can select **Release certification** in the workflow and supply the
+full 40-character SHA of the antitrust candidate. The workflow verifies the
+selected source and records the requested and resolved revisions.

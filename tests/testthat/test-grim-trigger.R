@@ -1,3 +1,31 @@
+test_that("Grim Trigger accepts a fitted market and a solved proposal without changing payoffs", {
+  owners <- c("A", "A", "B", "C")
+  legacy <- fixture_bertrand(ownerPre = owners, ownerPost = c("A", "A", "B", "B"))
+  fit <- antitrust::calibrate(
+    "logit", "bertrand", prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+    margins = c(.40, .38, .35, .25), ownerPre = owners, insideSize = 1000
+  )
+  proposal <- antitrust::counterfactual(ownership = c(Prod4 = "B"))
+  merged <- antitrust::simulate(fit, proposal)
+  coalition <- c(1, 3)
+  for (delta in c(.05, .8)) {
+    discount <- rep(delta, 4)
+    expect_equal(calcProducerSurplusGrimTrigger(fit, coalition, discount),
+                 calcProducerSurplusGrimTrigger(legacy, coalition, discount),
+                 tolerance = 1e-7)
+    expect_equal(calcProducerSurplusGrimTrigger(merged, coalition, discount, FALSE),
+                 calcProducerSurplusGrimTrigger(legacy, coalition, discount, FALSE),
+                 tolerance = 1e-7)
+  }
+  discount <- rep(.8, 4)
+  expect_equal(calcProducerSurplusGrimTrigger(fit, coalition, discount, isCollusion = TRUE),
+               calcProducerSurplusGrimTrigger(legacy, coalition, discount, isCollusion = TRUE),
+               tolerance = 1e-7)
+  expect_error(calcProducerSurplusGrimTrigger(fit, coalition, discount, FALSE),
+               "simulate()",
+               fixed = TRUE)
+})
+
 test_that("firm-level Grim Trigger IC matches the deviation threshold in both ownership states", {
   fit <- fixture_bertrand(
     ownerPre = c("A", "A", "B", "C"),

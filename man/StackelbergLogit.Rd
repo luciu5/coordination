@@ -51,7 +51,9 @@ stackelberg_simulate(object,
   \item{shares, margins}{Observed unconditional
     quantity shares for Logit or revenue shares for CES, and proportional observed margins.}
   \item{ownerPre, ownerPost}{One firm ID per product before and after the
-    intervention.  Partial-control matrices are rejected.}
+    intervention. For \code{stackelberg_simulate()}, a named post-ownership
+    vector may update only the listed products. Partial-control matrices are
+    unsupported.}
   \item{leadersPre, leadersPost}{Firm IDs that choose in the first stage.
     Changed post ownership requires an explicit \code{leadersPost}.}
   \item{conduct}{Either \code{"bertrand"} or \code{"cournot"}.}
@@ -87,7 +89,7 @@ Output markets and CES use the positive domain.}
     for each scenario. The independent comparison requires active leaders
     and followers and uniform retention within each active firm. Other scenarios
     report the check as unrun.}
-  \item{object}{A \code{StackelbergLogit} object.}
+  \item{object}{A \code{StackelbergLogit} or \code{StackelbergCES} object.}
   \item{leaderActions}{Prices for Bertrand or quantities for Cournot, one per
     active leader product.}
   \item{method}{Analytic or implicit-Jacobian follower response route.
@@ -107,4 +109,14 @@ Output markets and CES use the positive domain.}
   response, and residual helpers return lists or matrices containing full
   choices, prices, quantities, responses, and diagnostics.
 }
-\seealso{\link[antitrust]{Logit-class}, \link[antitrust]{stackelberg}}
+\seealso{\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
+  \link[antitrust]{stackelberg}}
+\examples{
+fit <- coordination::stackelberg(
+  prices = c(2, 2.25, 2.5), shares = c(.34, .25, .18),
+  ownerPre = c("A", "B", "C"), leadersPre = "A", alpha = 1.4
+)
+merged <- stackelberg_simulate(fit, ownerPost = c(Prod2 = "A"), leadersPost = "A")
+antitrust::calcPrices(merged, preMerger = FALSE)
+stackelberg_residuals(merged, preMerger = FALSE)$max
+}

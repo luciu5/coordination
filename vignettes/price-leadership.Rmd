@@ -20,6 +20,9 @@ Firm 1 leads. All three participate. The outside option has zero utility.
 For prices $p$, the probability of choosing product $j$ is proportional to
 $\exp(v_j-1.5p_j)$. Quantities below are per potential customer.
 
+`timingParam` sets the discount factor $\delta$ for future profit. Here
+$\delta = 0.4$, so one unit of profit next period is worth 0.4 units today.
+
 ```{r example}
 library(coordination)
 solve_market <- function(owner = c("A", "B", "C"), cost3 = 1.25) {
@@ -67,13 +70,19 @@ effect and the response of the common markup can work in opposite directions.
 
 ## What observations identify
 
-When costs and demand are unknown, use `ple()`. A competitive fringe
-margin identifies the Logit price coefficient through the fringe firm's
-**total** share. Given a candidate markup, subtract it from the coalition's
-observed prices and solve for fringe Bertrand prices at those candidate
-prices. Ordinary Bertrand first-order conditions then imply coalition
-costs. Observed coalition margins anchor the markup. With several margins,
-inspect the residuals to see how well the common markup fits.
+When costs and demand are unknown, `ple()` uses observed prices, market
+shares and margins in two steps.
+
+1. Use an observed fringe margin to estimate how strongly customers respond
+   to price changes.
+2. Use coalition margins to find the common markup that explains the gap
+   between observed prices and ordinary Bertrand prices.
+
+For Logit demand, the first step uses the fringe firm's total market share.
+For each candidate common markup in the second step, subtract it from the
+coalition's observed prices, solve for fringe Bertrand prices, and use the
+ordinary Bertrand first-order conditions to infer coalition costs. Check the
+margin residuals to see how well a common markup fits the observed margins.
 
 ```{r observations}
 fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17), c(.4, NA, .35, .25),
@@ -93,7 +102,7 @@ patience, specify named factors for the firms in both ownership states.
 A solver residual describes numerical accuracy. Margin discrepancies measure
 how well the data fit the model.
 
-## A zero-markup boundary and random coefficients
+## A zero-markup boundary
 
 ```{r boundary}
 p <- c(10, 12, 11, 9)
@@ -108,6 +117,12 @@ calcPriceLeadershipParams(boundary)$supermarkup
 Here the ordinary portfolio margins already explain the prices. All
 three payoffs coincide at zero. Nothing in that observation identifies
 patience. A changed ownership scenario then requires supplied timing.
+
+## Advanced and optional BLP random coefficients
+
+The Logit examples above give consumers the same price sensitivity. BLP lets
+that sensitivity vary. This example uses Gauss–Hermite quadrature, a fixed set
+of sensitivity values and weights, to average over consumers.
 
 ```{r blp}
 blp <- ple.blp(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
@@ -126,8 +141,8 @@ compare demand predictions to observations before any change in conduct. Integra
 weights enter demand derivatives as well as probabilities, so heterogeneous
 consumer substitution changes the inferred costs and the gains from deviation.
 A coalition margin supplies the level-cost anchor. Without it the BLP constructor
-reports that it assumed a zero pre-merger markup. This example uses deterministic
-quadrature. Both constructors model one common supermarkup and a specified
+reports that it assumed a zero pre-merger markup. Both constructors model one
+common supermarkup and a specified
 coalition throughout each state.
 
 Mixed Logit portfolio profits can have multiple stationary prices.

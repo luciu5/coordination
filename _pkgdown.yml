@@ -13,7 +13,7 @@ navbar:
   components:
     get_started:
       text: Get started
-      href: articles/price-leadership.html
+      href: articles/role-games.html
 articles:
 - title: Task guides
   navbar: ~
@@ -37,5 +37,7 @@ reference:
   - stackelberg_ces_multipliers
 - title: Strategic core and atomistic fringe
   contents: CoreFringe
+- title: Counterfactual paths
+  contents: coordination-counterfactuals
 - title: Package overview
   contents: coordination-package

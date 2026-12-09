@@ -12,10 +12,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 How does an ownership change interact with firms' roles? This guide compares
-sequential Stackelberg leadership with a simultaneous core-fringe game. Both are
-noncooperative; neither is the PLE coordinated coalition. Use
-**coordination 0.1.0** and compatible **antitrust >= 0.99.43.9000**. The illustrative
-Logit inputs use currency per unit and inside quantity per period.
+sequential Stackelberg leadership with a simultaneous core-fringe game. Both
+models are noncooperative. Use **coordination 0.1.0** and
+**antitrust >= 0.99.43.9000**. The illustrative Logit inputs use currency per
+unit and inside quantity per period.
 
 | Game | Strategic choices |
 |---|---|
@@ -25,10 +25,10 @@ Logit inputs use currency per unit and inside quantity per period.
 
 ## A leader and its followers
 
-Use the qualified name `coordination::stackelberg()`: antitrust exports a
-different legacy quantity-model function with the same name. Ownership and role
-arguments below are **firm IDs**. Shares are unconditional quantity shares,
-summing to .80, with a positive outside share .20 and `normIndex = NA`.
+Use `coordination::stackelberg()` for the firm-role game. The function
+`antitrust::stackelberg()` models a homogeneous-product quantity game.
+Ownership and role arguments below are **firm IDs**. Unconditional quantity
+shares sum to .80, with a .20 outside share and `normIndex = NA`.
 
 ```{r stackelberg-scenario}
 library(antitrust)
@@ -37,12 +37,13 @@ prices <- c(10, 12, 11, 9)
 shares <- c(.25, .20, .18, .17)
 margins <- c(.40, .38, .35, .25)
 owner <- c("A", "B", "C", "D")
+product_labels <- c("Prod1", "Prod2", "Prod3", "Prod4")
 leader_fit <- coordination::stackelberg(prices = prices, shares = shares,
-  margins = margins, ownerPre = owner, leadersPre = "A",
+  margins = margins, ownerPre = owner, leadersPre = "A", labels = product_labels,
   conduct = "bertrand", insideSize = 1000)
 leader_merger <- coordination::stackelberg_simulate(leader_fit,
   ownerPost = c("A", "A", "C", "D"), leadersPost = "A")
-knitr::kable(data.frame(product = leader_fit@labels,
+knitr::kable(data.frame(product = product_labels,
   price_pre = antitrust::calcPrices(leader_fit, TRUE),
   price_post = antitrust::calcPrices(leader_merger, FALSE),
   q_pre = antitrust::calcQuantities(leader_fit, TRUE),
@@ -50,11 +51,8 @@ knitr::kable(data.frame(product = leader_fit@labels,
 coordination::stackelberg_residuals(leader_merger, preMerger = FALSE)$max
 ```
 
-Firm A acquires B's product and remains the explicit post-merger leader. Read
-price and q columns as levels; follower responses are part of the sequential
-solution. The residual reports the largest reduced leader/follower FOC error,
-not a probability or proof of a unique global equilibrium. Demand and baseline
-costs remain calibrated from the original fit in `stackelberg_simulate()`.
+A remains the leader after acquiring B's product. Prices and quantities change
+for the other firms because their responses are part of the sequential solution.
 
 ## A simultaneous core and atomistic fringe
 
@@ -64,11 +62,11 @@ supply the post-core IDs explicitly when changing ownership.
 
 ```{r core-fringe-scenario}
 core_fit <- coordination::core_fringe(prices = prices, shares = shares,
-  margins = margins, ownerPre = owner, corePre = c("A", "B"),
+  margins = margins, ownerPre = owner, corePre = c("A", "B"), labels = product_labels,
   conduct = "bertrand", insideSize = 1000)
 core_merger <- coordination::core_fringe_simulate(core_fit,
   ownerPost = c("A", "A", "C", "D"), corePost = "A")
-knitr::kable(data.frame(product = core_fit@labels,
+knitr::kable(data.frame(product = product_labels,
   price_pre = antitrust::calcPrices(core_fit, TRUE),
   price_post = antitrust::calcPrices(core_merger, FALSE),
   q_pre = antitrust::calcQuantities(core_fit, TRUE),
@@ -76,20 +74,10 @@ knitr::kable(data.frame(product = core_fit@labels,
 coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
 ```
 
-Compare this scenario within its own fitted baseline. A core-fringe fringe
-product does not have the same strategic objective as a Stackelberg follower.
-Consequently the two tables are not merely alternative solver outputs for an
-identical game. Treat fringe influence on aggregate demand conditions as
-negligible only when the market evidence and the intended approximation justify
-it. This fringe uses an atomistic **MonCom** condition, which can retain a markup;
-it does not generically impose price equal to marginal cost. Choose strategic
-Stackelberg followers when their reactions are part of what leaders anticipate.
-
-In this fixed-cost core-fringe example C/D keep prices 11/9 while their quantities
-rise; strategic Stackelberg followers' prices also respond in their own scenario.
-That contrast follows these calibrated objectives, not a universal prediction
-that fringe prices never change. Fractional-control matrices are not substitutes
-for the required firm-ID vectors.
+C and D keep their prices at 11 and 9 and sell more in this fixed-cost example.
+The atomistic MonCom condition lets fringe firms earn a markup while taking
+aggregate demand conditions as given. Compare changes with each model's own
+calibrated baseline.
 
 ```{r role-residual-check, include=FALSE}
 stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
@@ -117,6 +105,11 @@ products that exit stay out. These native games use fixed product sets
 with optional exits.
 
 ## How a follower response enters the leader condition
+
+A leader considers both the direct effect of its own action on profit and how
+followers will respond. When prices are strategic complements, a higher leader
+price can lead followers to raise theirs too. The direction and size of the
+response depend on the game and the market.
 
 Let $a_L,a_F$ be the vectors of leader and follower actions. For price
 competition these are prices. For Cournot they are quantities and inverse
@@ -152,6 +145,18 @@ ces_fit <- coordination::stackelberg(demand = "ces", conduct = "bertrand",
 antitrust::calcShares(ces_fit, revenue = TRUE)
 ```
 
+## Notes and limits
+
+Compare the residuals with the scale of prices and quantities. They measure
+stationarity of the reduced first-order conditions. A unique global
+equilibrium requires a separate argument. The role assignments and the
+atomistic approximation still need economic justification. Use firm-ID
+vectors for ownership. The one-step native functions take explicit post-merger
+roles when ownership changes. The shared path can inherit roles from active
+constituents. Simulation holds the calibrated demand fixed.
+
+### Advanced signed input rates
+
 | Demand/market | Conduct | Price domain |
 |---|---|---|
 | Output Logit | Bertrand or Cournot | Positive |
@@ -166,17 +171,12 @@ margins or revenue shares may be undefined. Use dollar markdowns
 `antitrust::calcMargins(object, level=TRUE)` and inspect the diagnostic
 attributes rather than interpreting missing normalized measures as zero.
 
-## Limits and next reading
+### Advanced tariff extensions
 
-Keep explicit roles after changing ownership. These APIs do not automatically
-add products or infer leader/core identities from a merged firm name. Cost shocks
-and active-product selections have their documented meanings; they do not
-recalibrate demand. Reduced FOC checks assess numerical stationarity within the
-model and its scale, not the economic validity of the role assignment.
+The trade package handles tariff promotion under its separate physical and
+effective cost contract. Direct retention arguments in the native role games
+require the matching effective-cost treatment described in their help pages.
 
 See `?coordination::stackelberg`, `?core_fringe`, the
 [PLE identification guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)), and the
 [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md).
-Tariff promotion is provided by trade under its separate physical/effective-cost
-contract; direct retention arguments in these native games require the matching
-effective-cost treatment described in help.

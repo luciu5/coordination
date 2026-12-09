@@ -109,6 +109,14 @@ unconstrained leader optimum. \code{TRUE} gives the fitted markup.
 \code{ownerToMatrix(control = TRUE)} pools coalition control. A logical
 \code{exclude} removes products from pooling while preserving their ownership.
 }
+\examples{
+fit <- ple(
+  prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+  margins = c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
+  coalitionPre = 1:3, leader = "A", insideSize = 1000
+)
+calcPriceLeadershipParams(fit)[c("supermarkup", "critical")]
+}
 \seealso{
 \code{\link{ple}}, \code{\link{ple_equilibrium}}
 }

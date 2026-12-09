@@ -48,7 +48,8 @@ core_fringe_residuals(object, preMerger = TRUE, prices = NULL)
   \item{margins}{Optional proportional observed margins. Missing moments are
     omitted from demand calibration.}
   \item{ownerPre,ownerPost}{Firm IDs for every product before and after the
-    intervention.}
+    intervention. For \code{core_fringe_simulate()}, a named post-ownership
+    vector may update only the listed products.}
   \item{corePre,corePost}{Firm IDs in the deterministic core. A changed post
     ownership partition requires an explicit \code{corePost}; an empty vector
     is the k=0 fringe boundary.}
@@ -88,4 +89,16 @@ Output markets and CES use the positive domain.}
   \code{CoreFringeCES} object. The simulation and residual helpers return an
   object or a list with equilibrium and role-specific diagnostics.
 }
-\seealso{\link[antitrust]{Logit-class}, \link[antitrust]{CES-class}}
+\seealso{\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
+  \link[antitrust]{CES-class}}
+\examples{
+fit <- core_fringe(
+  prices = c(2, 2.25, 2.5), shares = c(.34, .25, .18),
+  ownerPre = c("A", "B", "C"), corePre = "A", alpha = 1.4
+)
+merged <- antitrust::simulate(fit, antitrust::counterfactual(
+  ownership = c(Prod2 = "A")
+))
+antitrust::calcPrices(merged, preMerger = FALSE)
+core_fringe_residuals(merged, preMerger = FALSE)$max
+}
