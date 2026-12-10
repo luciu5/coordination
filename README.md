@@ -5,6 +5,8 @@ coordinate repeatedly, move sequentially or compete against an atomistic
 fringe. Demand, costs and ownership conventions build on the R package
 **antitrust**.
 
+[Release notes](NEWS.md) · [Report a bug](https://github.com/luciu5/coordination/issues/new?template=bug_report.yml)
+
 ## Development installation
 
 Install antitrust 0.99.43.9000 or later before coordination.
