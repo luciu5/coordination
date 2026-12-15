@@ -106,9 +106,17 @@ knitr::kable(changes, digits = 2, caption = "Price changes in percent")
 ```
 
 ```{r role-chart, fig.width=7, fig.height=4.2, fig.alt="A as leader gives the largest price increase for product 2. Product 3 rises most when C leads. Fringe prices stay flat."}
-barplot(t(changes), beside = TRUE, col = c("#243B53", "#008575", "#CB612A", "#8C72BA"),
-        ylab = "Price change (%)", legend.text = colnames(changes),
-        args.legend = list(x = "topright", bty = "n", cex = .8))
+cols <- c("#243B53", "#008575", "#CB612A", "#8C72BA")
+old <- par(mfrow = c(1, 2), mar = c(3, 4, 3, 1), oma = c(2, 0, 0, 0))
+for (i in c(1, 3)) {
+  barplot(t(changes[i:(i + 1), ]), beside = TRUE, col = cols, border = NA,
+          main = if (i == 1) "Merging firms" else "Rivals",
+          ylab = "Price change (%)", las = 1)
+}
+par(fig = c(0, 1, 0, 1), mar = rep(0, 4), oma = rep(0, 4), new = TRUE)
+plot.new()
+legend("bottom", colnames(changes), fill = cols, horiz = TRUE, bty = "n", cex = .85)
+par(old)
 ```
 
 Product 2's price rises 10.1% when its buyer leads and 8.5% when C leads.
