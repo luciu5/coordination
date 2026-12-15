@@ -8,13 +8,13 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
 How does an ownership change interact with firms' roles? This guide compares
 sequential Stackelberg leadership with a simultaneous core-fringe game. Both
-models are noncooperative. Use **coordination 0.1.0** and
-**antitrust >= 0.99.43.9000**. The illustrative Logit inputs use currency per
+models are noncooperative. Use **coordination 0.1.1** and
+**antitrust >= 1.0.1**. The illustrative Logit inputs use currency per
 unit and inside quantity per period.
 
 | Game | Strategic choices |
@@ -47,7 +47,7 @@ knitr::kable(data.frame(product = product_labels,
   price_pre = antitrust::calcPrices(leader_fit, TRUE),
   price_post = antitrust::calcPrices(leader_merger, FALSE),
   q_pre = antitrust::calcQuantities(leader_fit, TRUE),
-  q_post = antitrust::calcQuantities(leader_merger, FALSE)), digits = 3)
+  q_post = antitrust::calcQuantities(leader_merger, FALSE)), digits = 3, row.names = FALSE)
 coordination::stackelberg_residuals(leader_merger, preMerger = FALSE)$max
 ```
 
@@ -70,11 +70,11 @@ knitr::kable(data.frame(product = product_labels,
   price_pre = antitrust::calcPrices(core_fit, TRUE),
   price_post = antitrust::calcPrices(core_merger, FALSE),
   q_pre = antitrust::calcQuantities(core_fit, TRUE),
-  q_post = antitrust::calcQuantities(core_merger, FALSE)), digits = 3)
+  q_post = antitrust::calcQuantities(core_merger, FALSE)), digits = 3, row.names = FALSE)
 coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
 ```
 
-C and D keep their prices at 11 and 9 and sell more in this fixed-cost example.
+C and D keep their prices at 11 and 9 and sell more in this example with unchanged marginal costs.
 The atomistic MonCom condition lets fringe firms earn a markup while taking
 aggregate demand conditions as given. Compare changes with each model's own
 calibrated baseline.
@@ -84,6 +84,61 @@ stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
           coordination::core_fringe_residuals(core_merger, FALSE)$max < 1e-5)
 ```
 
+## Does it matter who leads?
+
+A buys B in every column. Compare simultaneous Bertrand pricing with two
+sequential games and the core-fringe market. In the second sequential game
+the independent firm C moves first. The same observed prices, shares and
+margins enter all four calibrations.
+
+```{r compare-games}
+ordinary <- antitrust::calibrate("logit", "bertrand", prices = prices,
+  shares = shares, margins = margins, ownerPre = owner, insideSize = 1000)
+rival <- coordination::stackelberg(prices = prices, shares = shares,
+  margins = margins, ownerPre = owner, leadersPre = "C",
+  conduct = "bertrand", insideSize = 1000)
+games <- list(Bertrand = ordinary, "A leads" = leader_fit,
+              "C leads" = rival, "Core-fringe" = core_fit)
+merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger")
+results <- lapply(games, function(x) antitrust::simulate(x, merger))
+changes <- vapply(results, function(x) 100 * antitrust::calcPriceDelta(x), numeric(4))
+rownames(changes) <- paste("Product", 1:4)
+knitr::kable(changes, digits = 2, caption = "Price changes in percent")
+```
+
+```{r role-chart, fig.width=7, fig.height=4.2, fig.alt="A as leader gives the largest price increase for product 2. Product 3 rises most when C leads. Fringe prices stay flat."}
+barplot(t(changes), beside = TRUE, col = c("#243B53", "#008575", "#CB612A", "#8C72BA"),
+        ylab = "Price change (%)", legend.text = colnames(changes),
+        args.legend = list(x = "topright", bty = "n", cex = .8))
+```
+
+Product 2 rises about 10.1% when its buyer leads and 8.5% when C leads.
+C's own price rises most when C leads. The fringe firms in the last
+column keep their prices fixed because their perceived Logit markup and
+marginal costs remain unchanged even as customers switch to them.
+
+### Separate calibration from numerical accuracy
+
+```{r role-diagnostics}
+accuracy <- function(x) {
+  tests <- antitrust::checkEquilibrium(x)
+  post <- tests$stage == "post" & grepl("stationarity", tests$check)
+  stopifnot(any(post), all(tests$status[post] == "pass"))
+  c(product_2_pre_cost = unname(antitrust::calcMC(x, TRUE)[2]),
+    max_margin_discrepancy_pct = max(abs(antitrust::calcDiagnostics(x)$Margins)),
+    max_post_residual = max(tests$value[post]))
+}
+knitr::kable(signif(t(vapply(results, accuracy, numeric(3))), 3))
+```
+
+The fitted price coefficient and recovered costs can differ across columns.
+This exercise asks how an analyst's prediction changes when fitting each
+model to the evidence. To isolate a change in conduct holding demand and
+costs fixed, one would have to solve for a new baseline under the new game.
+Even passing numerical checks can coexist with sizable margin discrepancies.
+For instance, the largest Stackelberg discrepancy with A leading is about
+33% of the fitted margin. The residuals use model-specific scales.
+
 ## Follow a merger with cost savings
 
 Supply only the ownership changes by product label. When no leader or core
@@ -92,7 +147,6 @@ products. Here A retains leadership after acquiring B's product. The cost
 saving applies to that product after the merger has already changed prices.
 
 ```{r leader-path}
-merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger")
 proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 path <- antitrust::simulate(leader_fit, proposal)
 antitrust::summary(path)

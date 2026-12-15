@@ -1,3 +1,11 @@
+# coordination 0.1.1
+
+- Discover model capabilities with `coordination::supportedModels()` and check
+  role games, paths, price leadership and Grim Trigger with `checkEquilibrium()`.
+- The known-primitives solution and complete Grim Trigger table retain
+  diagnostic metadata as subclasses of list and data.frame, respectively.
+- Compare roles, cost savings and coalition coverage in four guides.
+
 # coordination 0.1.0
 
 - Price leadership now measures a level supermarkup over ordinary Bertrand

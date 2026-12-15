@@ -7,13 +7,23 @@ fringe. Demand, costs and ownership conventions build on the R package
 
 [Release notes](NEWS.md) · [Report a bug](https://github.com/luciu5/coordination/issues/new?template=bug_report.yml)
 
+Start with [Leadership, coordination and merger effects](vignettes/coordination.Rmd) to choose a game. Run `coordination::supportedModels()` for a table of interfaces and supported changes.
+
 ## Development installation
 
-Install antitrust 0.99.43.9000 or later before coordination.
+Install antitrust 1.0.1 or later before coordination.
 
 ```r
 remotes::install_github("luciu5/antitrust")
 remotes::install_github("luciu5/coordination")
+```
+
+To read the four guides locally, install Pandoc and run the following in a fresh R session after installing antitrust.
+
+```r
+install.packages(c("knitr", "rmarkdown"))
+remotes::install_github("luciu5/coordination", build_vignettes = TRUE)
+browseVignettes("coordination")
 ```
 
 ## Choose a workflow
@@ -48,6 +58,7 @@ fit <- coordination::core_fringe(
 )
 proposal <- antitrust::counterfactual(ownership = c(Prod2 = "A"))
 merger <- antitrust::simulate(fit, proposal)
+antitrust::checkEquilibrium(merger)
 data.frame(
   price_pre = antitrust::calcPrices(fit, preMerger = TRUE),
   price_post = antitrust::calcPrices(merger, preMerger = FALSE)

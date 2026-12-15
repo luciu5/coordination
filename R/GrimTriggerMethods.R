@@ -19,7 +19,7 @@ NULL
 #' factors require summing the discounted payoff differences within the firm.
 #' Missing market size gives per-unit-of-market-size payoffs.
 #'
-#' @return \code{calcProducerSurplusGrimTrigger} returns a data frame with rows
+#' @return \code{calcProducerSurplusGrimTrigger} returns a \code{GrimPayoffs} data frame with rows
 #' equal to the number of products produced by any firm participating in
 #' the coalition and the following six columns
 #'
@@ -219,6 +219,7 @@ setMethod(
     out <- data.frame(Coalition = seq_len(n) %in% coalition, Discount = discount,
                       Coord = cooperate, Defect = defect, Punish = punishment,
                       IC = IC, row.names = object@labels)
-    out[involved, , drop = FALSE]
+    structure(out[involved, , drop = FALSE], class = c("GrimPayoffs", "data.frame"),
+              portfolios = setNames(owner[involved], object@labels[involved]))
   }
 )

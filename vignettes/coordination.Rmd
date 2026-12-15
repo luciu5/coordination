@@ -1,0 +1,117 @@
+---
+title: "Leadership, coordination and merger effects"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Leadership, coordination and merger effects}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+A buys B. Could the transaction raise prices because A now earns the margin
+on sales diverted to B? Because rivals follow A's price increases? Because
+the merger makes a pricing agreement easier to sustain? Each question calls
+for a different counterfactual. Start by identifying what a firm can change
+on its own and what happens after it does.
+
+## Choose a game
+
+| Question | Model | Starting point |
+|---|---|---|
+| What if firms set prices simultaneously? | Bertrand | `antitrust::calibrate()` |
+| What if A commits first and anticipates its rivals' responses? | Stackelberg | `coordination::stackelberg()` |
+| What if fringe firms take the market demand index as given? | Core-fringe | `core_fringe()` |
+| Will each participant prefer a specified agreement to deviating? | Grim Trigger | `calcProducerSurplusGrimTrigger()` |
+| How far above Bertrand can the leader profitably take the coalition? | Price leadership equilibrium (PLE) | `ple()`, `ple.blp()` or `ple_equilibrium()` |
+
+Stackelberg leadership can arise in a one-period game. A price leader in
+PLE relies on future punishment to deter undercutting. Even a firm that
+moves first in the former game need not belong to a coalition in the latter.
+
+## Start from unilateral incentives
+
+Write $q_j(p)$ for demand, $c_j$ for marginal cost and $J_f$ for the
+products owned by firm $f$. In an ordinary interior Bertrand equilibrium,
+each product $i$ of $f$ satisfies
+
+$$
+q_i + \sum_{j\in J_f}(p_j-c_j)\frac{\partial q_j}{\partial p_i}=0.
+$$
+
+After A buys B, A counts the profit on diverted sales to B. With the same
+demand and marginal costs, how large is the change?
+
+```{r baseline}
+fit <- antitrust::calibrate("logit", "bertrand",
+  prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+  margins = c(.40, .38, .35, .25), ownerPre = LETTERS[1:4], insideSize = 1000)
+deal <- antitrust::counterfactual(ownership = c(Prod2 = "A"))
+result <- antitrust::simulate(fit, deal)
+round(100 * antitrust::calcPriceDelta(result), 2)
+```
+
+A and B's products rise by about 8 percent. Even C and D raise prices.
+To understand how much the responses depend on strategic roles, try the
+[same transaction under four games](role-games.html).
+
+For a Stackelberg leader, followers choose $p_F(p_L)$. Differentiating
+the leader's profit adds $(\partial p_F/\partial p_L)^T\nabla_F\pi_L$
+to its direct gradient. Under Cournot, quantities replace prices as the
+strategic variables. In the simultaneous core-fringe model, fringe products
+instead face the perceived derivative holding the demand index fixed.
+For Logit prices this gives $p_i-c_i=1/|\alpha|$ on the fringe.
+
+## Ask what sustains a higher price
+
+Let $C$, $D$ and $P$ be a firm's one-period portfolio profits from
+cooperation, deviation and subsequent punishment. With a common discount
+factor $\delta$, continued cooperation is attractive when
+
+$$
+\frac{C}{1-\delta} \ge D + \frac{\delta P}{1-\delta}.
+$$
+
+Every participant must prefer cooperation, allowing ties. A merger can
+change all three payoffs. In [Grim Trigger](grim-trigger.html), the analyst
+specifies which products are priced jointly. In [PLE](price-leadership.html),
+coalition prices equal $p_i^B + m$ in an output market. The leader chooses
+the common markup $m$ to maximize its portfolio profit subject to every
+participating firm's incentive constraint. Fringe firms best respond.
+The two models can give different conclusions even with identical ownership.
+
+## What the data can tell you
+
+A price, a share and an observed margin do not establish how firms interact.
+The role games take roles as given and fit demand sensitivity to usable
+margins unless supplied. Fitting each game independently can change recovered
+costs as well as demand. In Logit PLE a fringe margin anchors price
+sensitivity and coalition margins inform the markup. Inferring a common
+discount factor requires a binding constraint at a positive markup below
+the unconstrained optimum. At zero markup, equal payoffs reveal no patience.
+Grim Trigger takes the discount factors as inputs.
+
+| Input | Convention |
+|---|---|
+| Logit role games | Supply positive `alpha` as a magnitude. Stored output-demand slopes are negative. |
+| Known-primitives PLE | Supply negative `alpha` and utilities at zero price. |
+| Role assignments | Use firm IDs at construction. Named ownership changes use product labels. |
+| PLE coalition | Product indices covering each participating firm's entire active portfolio. |
+| Grim Trigger coalition | Selected product indices. A firm can deviate with its whole portfolio. |
+| Patience | PLE accepts a common factor or factors named by owner. Grim Trigger uses a vector indexed by product. |
+| Shares and size | Unconditional quantity shares and inside units for Logit, revenue shares and inside expenditure for CES role games. |
+
+## Check the result
+
+```{r checks}
+models <- coordination::supportedModels()
+unique(models[c("interface", "input", "diagnostics")])
+antitrust::calcDiagnostics(fit)
+checks <- antitrust::checkEquilibrium(result)
+checks[checks$check == "stationarity", c("stage", "product", "value", "status")]
+```
+
+A small stationarity residual tells you how closely choices satisfy the
+model equations. Compare fitted margins with observations separately.
+In a repeated game, inspect each firm's incentive slack. A negative value
+can be the economic answer. An unavailable check supplies no evidence
+about the condition. None of these calculations estimates the probability
+that firms coordinate.

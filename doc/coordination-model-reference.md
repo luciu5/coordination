@@ -29,8 +29,8 @@ recalculates demand/cost, not just an output label.
 
 Stackelberg is sequential: leaders anticipate strategic followers. Core-fringe is
 simultaneous with strategic core and atomistic fringe conditions. Neither is a
-coordinating PLE coalition. Both use explicit firm IDs and require post roles when
-ownership changes. Logit uses unconditional quantity shares and inside quantity;
+coordinating PLE coalition. Both use explicit firm IDs. Native one-step functions require post roles when
+ownership changes. Shared paths inherit roles from surviving products unless overridden. Logit uses unconditional quantity shares and inside quantity;
 CES uses unconditional revenue shares and inside expenditure, with positive
 outside-good price. CES input markets are unsupported.
 

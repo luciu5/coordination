@@ -1,7 +1,7 @@
 Package: coordination
 Type: Package
 Title: Coordinated Effects and Strategic Conduct Models for Antitrust Analysis
-Version: 0.1.0
+Version: 0.1.1
 Date: 2026-11-01
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+antitrustr@gmail.com",
                   role = c("aut", "cre")),
@@ -10,7 +10,7 @@ Authors@R: c(person("Charles", "Taragin", email = "ctaragin+antitrustr@gmail.com
                   )
 Maintainer: Charles Taragin <ctaragin+antitrustr@gmail.com>
 Author: Charles Taragin [aut, cre], David Benson [ctb]
-Imports: methods, BB, nleqslv, numDeriv, antitrust (>= 0.99.43.9000)
+Imports: methods, BB, nleqslv, numDeriv, antitrust (>= 1.0.1)
 Suggests: testthat, knitr, rmarkdown
 VignetteBuilder: knitr
 Encoding: UTF-8
@@ -42,5 +42,6 @@ Collate:
     'PriceLeadershipFunctions.R'
     'PriceLeadershipBLPFunctions.R'
     'GrimTriggerMethods.R'
+    'Diagnostics.R'
 Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3

@@ -8,18 +8,20 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
 Grim Trigger asks whether firms earn more by continuing to coordinate or by
 deviating once and facing Bertrand competition thereafter. A higher discount
-factor gives future profits more weight. Use **coordination 0.1.0** and
-**antitrust >= 0.99.43.9000**.
+factor gives future profits more weight. Use **coordination 0.1.1** and
+**antitrust >= 1.0.1**.
 
 ## Fit a Bertrand market and simulate the merger
 
 Firm A owns products 1 and 2 before the merger. Afterwards B also owns product 4.
-Coalition indices `c(1, 3)` select A and B. The payoff comparison includes all
+Coalition indices `c(1, 3)` select **products 1 and 3** for joint pricing.
+Product 2 belongs to A but stays outside that pricing agreement, as does
+product 4 when B acquires it. The payoff comparison includes all
 products owned by each of these firms. Prices are currency per unit, and
 inside size is units sold per period.
 
@@ -99,6 +101,44 @@ barplot(threshold, names.arg = paste(portfolio_results$state, portfolio_results$
         ylab = "Critical discount factor", col = "steelblue")
 abline(h = .8, lty = 2)
 ```
+
+## What if the agreement covers both portfolios?
+
+Keep the same merger and expand the pricing agreement to include every
+product of A and B. Before the merger C still owns product 4, so it stays
+outside the agreement until B buys it. Both exercises allow a deviator
+to reprice its entire portfolio.
+
+```{r coalition-scope}
+wide_pre <- calcProducerSurplusGrimTrigger(fit, 1:3, discount)
+wide_post <- calcProducerSurplusGrimTrigger(merged, 1:4, discount, preMerger = FALSE)
+wide <- rbind(portfolio_payoffs(wide_pre, owners_pre, "before"),
+              portfolio_payoffs(wide_post, owners_post, "after"))
+scope <- rbind(data.frame(agreement = "Products 1 and 3", portfolio_results[names(wide)]),
+               data.frame(agreement = "Full portfolios", wide))
+scope$critical <- with(scope, ifelse(Defect > Punish,
+                                     (Defect - Coord) / (Defect - Punish), NA))
+knitr::kable(subset(scope, firm == "B", select = c(agreement, state, critical, IC_80)),
+             digits = 3, row.names = FALSE)
+```
+
+B's critical factor falls under either agreement. With only products 1 and 3
+covered, buying product 4 makes cooperation attractive to B at 0.8.
+With full coverage B still wants to deviate after the merger. Relative to
+the narrower agreement, joint pricing of product 4 raises B's payoff from
+undercutting and lowers its coordinated portfolio profit in this market.
+A threshold above one means no admissible common factor suffices.
+Check **every** participating firm before concluding that a strategy is sustainable.
+
+```{r grim-checks}
+checks <- antitrust::checkEquilibrium(wide_post)
+checks[, c("product", "value", "status")]
+stopifnot(all(post$IC), any(!wide_post$IC), any(checks$status == "unsustainable"))
+```
+
+Each row identifies a portfolio by its first product index in the ownership
+matrix. The value is the discounted gain from cooperation. A negative gain
+is an economic finding even when every price calculation converged.
 
 ## Notes and limits
 

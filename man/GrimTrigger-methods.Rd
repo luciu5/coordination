@@ -61,7 +61,7 @@ FALSE (the default) uses demand
 and cost parameters calculated from the \sQuote{ownerPre} matrix.}
 }
 \value{
-\code{calcProducerSurplusGrimTrigger} returns a data frame with rows
+\code{calcProducerSurplusGrimTrigger} returns a \code{GrimPayoffs} data frame with rows
 equal to the number of products produced by any firm participating in
 the coalition and the following six columns
 

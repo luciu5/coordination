@@ -13,11 +13,12 @@ navbar:
   components:
     get_started:
       text: Get started
-      href: articles/role-games.html
+      href: articles/coordination.html
 articles:
 - title: Task guides
   navbar: ~
   contents:
+  - coordination
   - price-leadership
   - grim-trigger
   - role-games

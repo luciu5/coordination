@@ -169,7 +169,7 @@ ple_solution <- function(g, delta, observed = NULL) {
 #' @param coalition Product indices covering the participating firms.
 #' @param leader Identifier of the firm choosing the common supermarkup.
 #' @param timingParam Common discount factor or vector named by firm.
-#' @return A list with leadership and Bertrand prices, the constrained and
+#' @return A \code{LeadershipSolution} list with leadership and Bertrand prices, the constrained and
 #' unconstrained level supermarkups, and firm-level one-period payoffs,
 #' critical discount factors and discounted slack per potential customer.
 #' @details Firms have exclusive ownership. The scalar search assumes a
@@ -187,7 +187,9 @@ ple_equilibrium <- function(quality, alpha, costs, owner, coalition, leader, tim
     stop("Supply finite Logit primitives, a negative price coefficient and one owner per product")
   g <- ple_market(ple_logit(quality, alpha, TRUE), costs, ple_owners(owner),
                   coalition, leader, rep(TRUE, length(costs)), 1, costs - 1 / alpha)
-  ple_solution(g, timingParam)
+  structure(ple_solution(g, timingParam), class = c("LeadershipSolution", "list"),
+            primitives = list(quality = quality, alpha = alpha, costs = costs,
+                              owner = owner, coalition = coalition, leader = leader))
 }
 
 ple_object_market <- function(object, pre) {

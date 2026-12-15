@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
 ## When the leader wants a higher price than its followers will sustain
@@ -68,6 +68,53 @@ on its other product. Its portfolio now determines whether it defects.
 The last column reduces product 3's cost by 20 percent. Its direct cost
 effect and the response of the common markup can work in opposite directions.
 
+## Can efficiencies raise a rival's price?
+
+Vary product 3's cost saving from 0 to 50 percent. At each cost, compare
+the post-merger price with the corresponding pre-merger price **under
+the same pricing regime**. The Bertrand and leadership baselines differ.
+
+```{r savings-grid}
+saving <- seq(0, .50, by = .025)
+games <- lapply(saving, function(e) solve_market(c("A", "B", "B"), 1.25 * (1 - e)))
+unilateral <- vapply(games, function(g) g$bertrand - base$bertrand, numeric(3))
+leadership <- vapply(games, function(g) g$prices - base$prices, numeric(3))
+markup <- vapply(games, function(g) g$supermarkup, numeric(1))
+binding <- function(g) {
+  firms <- names(g$slackValues)[abs(g$slackValues) < 1e-7]
+  if (length(firms)) paste(firms, collapse = ", ") else "None"
+}
+binders <- vapply(games, binding, character(1))
+stopifnot(all(antitrust::checkEquilibrium(base, level = "full")$status == "pass"))
+```
+
+```{r savings-plot, fig.width=7, fig.height=5.4, fig.alt="Product 3 gets cheaper as its cost falls. The sustainable markup and the price of rival product 1 rise slightly. B binds across the grid."}
+old <- par(mfrow = c(2, 2), mar = c(4, 4.5, 2.2, 1))
+cols <- c("#243B53", "#B14D16")
+for (j in c(3, 1)) {
+  matplot(100 * saving, cbind(unilateral[j, ], leadership[j, ]),
+          type = "l", lty = 1:2, col = cols, lwd = 2, main = paste("Product", j),
+          xlab = "Cost saving (%)", ylab = "Price change")
+  abline(h = 0, col = "grey70")
+  if (j == 3) legend("topright", c("Bertrand", "Leadership"), col = cols,
+                     lty = 1:2, lwd = 2, bty = "n", cex = .75)
+}
+plot(100 * saving, markup, type = "l", lwd = 2, col = cols[2],
+     xlab = "Cost saving (%)", ylab = "Supermarkup", main = "Common markup")
+plot(100 * saving, match(binders, c("A", "B")), yaxt = "n", ylim = c(.5, 2.5),
+     xlab = "Cost saving (%)", ylab = "Firm", main = "Binding constraint",
+     pch = 16, col = cols[1])
+axis(2, at = 1:2, labels = c("A", "B"), las = 1)
+par(old)
+```
+
+Before the merger, C binds. B binds at every post-merger grid point.
+The common markup rises from `r round(markup[1], 4)` to
+`r round(tail(markup, 1), 4)`. A's product 1 faces a lower Bertrand
+price as B becomes more efficient, but the additional common markup more
+than offsets that effect. The cost saving still lowers product 3's price
+relative to the merger without savings.
+
 ## What observations identify
 
 When costs and demand are unknown, `ple()` uses observed prices, market
@@ -84,13 +131,20 @@ coalition's observed prices, solve for fringe Bertrand prices, and use the
 ordinary Bertrand first-order conditions to infer coalition costs. Check the
 margin residuals to see how well a common markup fits the observed margins.
 
+In a new market, B acquires fringe firm F. The PLE coalition covers
+all active products of each member, so B brings product 4 into the
+agreement. The second product's missing margin is intentional.
+
 ```{r observations}
 fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17), c(.4, NA, .35, .25),
            ownerPre = c("A", "A", "B", "F"), coalitionPre = 1:3,
-           ownerPost = c("A", "A", "AF", "F"), leader = "A", insideSize = 1000)
+           ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4,
+           leader = "A", insideSize = 1000)
 diagnostics <- calcPriceLeadershipParams(fit)
 diagnostics$marginResidualPre
 diagnostics$critical
+diagnostics$timingSource
+round(100 * antitrust::calcPriceDelta(fit), 2)
 ```
 
 For a firm with deviation profit above punishment profit, its critical
@@ -104,7 +158,10 @@ how well the data fit the model.
 
 ## A zero-markup boundary
 
-```{r boundary}
+In the following two calibration examples ownership stays fixed by design.
+We omit the corresponding unchanged-ownership notification.
+
+```{r boundary, warning=FALSE}
 p <- c(10, 12, 11, 9)
 s <- c(.25, .20, .18, .17)
 own <- c("A", "A", "B", "F")
@@ -114,8 +171,9 @@ boundary <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3)
 calcPriceLeadershipParams(boundary)$supermarkup
 ```
 
-Here the ordinary portfolio margins already explain the prices. All
-three payoffs coincide at zero. Nothing in that observation identifies
+Here the ordinary portfolio margins already explain the prices. At zero supermarkup each firm earns
+the same positive profit under cooperation, deviation and punishment.
+The payoff differences are zero. Nothing in that observation identifies
 patience. A changed ownership scenario then requires supplied timing.
 
 ## Advanced and optional BLP random coefficients
@@ -124,7 +182,7 @@ The Logit examples above give consumers the same price sensitivity. BLP lets
 that sensitivity vary. This example uses Gauss–Hermite quadrature, a fixed set
 of sensitivity values and weights, to average over consumers.
 
-```{r blp}
+```{r blp, warning=FALSE}
 blp <- ple.blp(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
                slopes = list(alpha = alpha, sigma = .02),
                integration = "gauss-hermite", nNodes = 7, timingParam = .4)

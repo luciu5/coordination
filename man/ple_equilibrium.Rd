@@ -22,7 +22,7 @@ ple_equilibrium(quality, alpha, costs, owner, coalition, leader, timingParam)
 \item{timingParam}{Common discount factor or vector named by firm.}
 }
 \value{
-A list with leadership and Bertrand prices, the constrained and
+A \code{LeadershipSolution} list with leadership and Bertrand prices, the constrained and
 unconstrained level supermarkups, and firm-level one-period payoffs,
 critical discount factors and discounted slack per potential customer.
 }
