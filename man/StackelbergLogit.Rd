@@ -109,7 +109,9 @@ Output markets and CES use the positive domain.}
   response, and residual helpers return lists or matrices containing full
   choices, prices, quantities, responses, and diagnostics.
 }
-\seealso{\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
+\seealso{
+Compare leader assignments under \dQuote{Does it matter who leads?} in \code{vignette("role-games", package = "coordination")}.
+\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
   \link[antitrust]{stackelberg}}
 \examples{
 fit <- coordination::stackelberg(

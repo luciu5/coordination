@@ -30,6 +30,7 @@
 #'   the new steps. Reusing a proposal repeats all its changes. Each step
 #'   compares with the previous state. A cost-only step has no new merging
 #'   parties, so its merging-party price index is undefined.
+#' @seealso See \dQuote{Follow a merger with cost savings} in \code{vignette("role-games", package = "coordination")}.
 #' @examples
 #' fit <- core_fringe(
 #'   prices = c(2, 2.25, 2.5), shares = c(.34, .25, .18),

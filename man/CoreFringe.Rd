@@ -89,7 +89,9 @@ Output markets and CES use the positive domain.}
   \code{CoreFringeCES} object. The simulation and residual helpers return an
   object or a list with equilibrium and role-specific diagnostics.
 }
-\seealso{\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
+\seealso{
+See \dQuote{A simultaneous core and atomistic fringe} in \code{vignette("role-games", package = "coordination")}.
+\link{coordination-counterfactuals}, \link[antitrust]{Logit-class},
   \link[antitrust]{CES-class}}
 \examples{
 fit <- core_fringe(

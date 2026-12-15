@@ -27,6 +27,7 @@ supportedModels <- function() {
 }
 
 #' Check strategic choices and incentives
+#' @seealso See \dQuote{Check the result} in \code{vignette("coordination", package = "coordination")}.
 #' @name coordination-checks
 #' @aliases checkEquilibrium
 #' @description Check stored strategic outcomes and distinguish pricing errors from incentives to deviate.

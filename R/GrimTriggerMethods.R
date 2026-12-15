@@ -62,7 +62,8 @@ NULL
 #' @param ... Additional argument to pass to calcPrices
 #' @references Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
 #' for merger analysis"
-#' @seealso \code{\link{ple}} for the price leadership (partial coordination) model
+#' @seealso Compare partial and full agreements under \dQuote{What if the agreement covers both portfolios?} in \code{vignette("grim-trigger", package = "coordination")}.
+#' \code{\link{ple}} for the price leadership (partial coordination) model
 #' @examples
 #' fit <- antitrust::calibrate(
 #'   "logit", "bertrand",

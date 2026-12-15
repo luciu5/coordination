@@ -107,6 +107,8 @@ Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
 for merger analysis"
 }
 \seealso{
+Compare partial and full agreements under \dQuote{What if the agreement covers both portfolios?} in \code{vignette("grim-trigger", package = "coordination")}.
+
 \code{\link{ple}} for the price leadership (partial coordination) model
 }
 \keyword{methods}

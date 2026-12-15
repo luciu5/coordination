@@ -120,5 +120,7 @@ fit <- ple(
 calcPriceLeadershipParams(fit)[c("supermarkup", "critical")]
 }
 \seealso{
+For margin discrepancies and critical factors, see \dQuote{What observations identify} in \code{vignette("price-leadership", package = "coordination")}.
+
 \code{\link{ple}}, \code{\link{ple_equilibrium}}
 }

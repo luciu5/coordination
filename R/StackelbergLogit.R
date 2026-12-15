@@ -5,6 +5,7 @@
 #' leader sets before and after an intervention.  The classes extend the
 #' corresponding \code{antitrust} demand classes.
 #'
+#' @seealso Compare leader assignments under \dQuote{Does it matter who leads?} in \code{vignette("role-games", package = "coordination")}.
 #' @name StackelbergLogit
 #' @details The follower response matrix has follower-product rows and
 #' leader-product columns. For follower first-order conditions F = 0 it equals

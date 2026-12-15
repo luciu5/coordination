@@ -81,7 +81,8 @@
 #' S4 object. Supermarkups are in currency per unit.
 #' @references Mansley et al. (2023), A Price Leadership Model for Merger
 #' Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
-#' @seealso \code{\link{ple_equilibrium}}, \code{\link{calcSlack}}
+#' @seealso For a no-deal comparison, see \dQuote{A zero-markup boundary} in \code{vignette("price-leadership", package = "coordination")}.
+#' \code{\link{ple_equilibrium}}, \code{\link{calcSlack}}
 #' @examples
 #' fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17),
 #'            c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
@@ -208,7 +209,8 @@ ple <- function(
 #' per consumer. With unidentified timing it warns and returns the immediate
 #' cooperation payoff less deviation payoff. This difference alone cannot
 #' establish whether coordination is sustainable.
-#' @seealso \code{\link{ple}}, \code{\link{ple_equilibrium}}
+#' @seealso For margin discrepancies and critical factors, see \dQuote{What observations identify} in \code{vignette("price-leadership", package = "coordination")}.
+#' \code{\link{ple}}, \code{\link{ple_equilibrium}}
 #' @examples
 #' fit <- ple(
 #'   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),

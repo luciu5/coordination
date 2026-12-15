@@ -37,6 +37,9 @@ from numerical failure. Missing timing is unavailable. Use the original
 IC column for an exact weak inequality without a numerical tolerance.
 }
 \value{A data frame with stage, check, product or firm, value, tolerance, status and message. Status can be pass, fail, error, info, unsustainable or unavailable.}
+\seealso{
+See \dQuote{Check the result} in \code{vignette("coordination", package = "coordination")}.
+}
 \examples{
 game <- ple_equilibrium(c(3, 3, 1), -1.5, c(0, 0, 1.25),
                         LETTERS[1:3], 1:3, "A", .4)

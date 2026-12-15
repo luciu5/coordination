@@ -47,6 +47,9 @@ Use \code{ownership} for a full positional firm-ID vector or a
   Use \code{character(0)} for no leaders or no core firms.
   These games keep fixed product dimensions and do not support entry.
 }
+\seealso{
+See \dQuote{Follow a merger with cost savings} in \code{vignette("role-games", package = "coordination")}.
+}
 \examples{
 fit <- core_fringe(
   prices = c(2, 2.25, 2.5), shares = c(.34, .25, .18),

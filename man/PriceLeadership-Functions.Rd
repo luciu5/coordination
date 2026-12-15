@@ -210,5 +210,7 @@ Mansley et al. (2023), A Price Leadership Model for Merger
 Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
 }
 \seealso{
+For a no-deal comparison, see \dQuote{A zero-markup boundary} in \code{vignette("price-leadership", package = "coordination")}.
+
 \code{\link{ple_equilibrium}}, \code{\link{calcSlack}}
 }
