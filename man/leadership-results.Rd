@@ -85,7 +85,8 @@ calcSlack(object, preMerger = TRUE, ...)
 \code{calcPriceLeadershipParams} returns prices, level supermarkup,
 one-period firm payoffs per consumer, critical discount factors, full slack
 and the timing parameters used. It also reports pre-merger calibration
-residuals (implied minus observed proportional margin) and the source of
+residuals (implied minus observed proportional margin, so 0.01 means
+one percentage point above the observation) and the source of
 the pre-merger markup. \code{observedSharesPre} and \code{impliedSharesPre}
 are quantity shares at observed prices, and \code{shareResidualPre} is their
 difference (implied less observed). Both price vectors retain product labels
@@ -113,7 +114,8 @@ unconstrained leader optimum. \code{TRUE} gives the fitted markup.
 fit <- ple(
   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
   margins = c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
-  coalitionPre = 1:3, leader = "A", insideSize = 1000
+  coalitionPre = 1:3, leader = "A", insideSize = 1000,
+  ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4
 )
 calcPriceLeadershipParams(fit)[c("supermarkup", "critical")]
 }

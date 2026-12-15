@@ -1,7 +1,8 @@
 #' Calibrate a price leadership model from observed prices, shares and margins
 #' @name PriceLeadership-Functions
-#' @description Coalition firms add a common level supermarkup to ordinary
-#' Bertrand prices. Fringe firms best respond. The leader chooses its most
+#' @description Coalition firms add a common amount to Bertrand prices in output
+#' markets and subtract it in input markets. Fringe firms best respond.
+#' The leader chooses its most
 #' profitable sustainable markup given one-period portfolio deviations and
 #' permanent reversion to ordinary Bertrand prices.
 #' @param prices A length k vector of observed product prices.
@@ -11,10 +12,10 @@
 #'   margins identify the level supermarkup. Omitting them assumes zero.
 #' @param diversions A k x k matrix of diversion ratios with diagonal
 #'   elements equal to -1. Stored for reference. The calibration uses margin moments.
-#' @param coalitionPre A numeric vector of product indices that are part of the
+#' @param coalitionPre At least two distinct product indices defining the
 #'   pre-merger coordinating coalition. Products not in this vector are treated as fringe.
-#'   Internally converted to a control matrix.
-#' @param coalitionPost A numeric vector of product indices in the post-merger
+#'   Include every active product of each participating firm in each state.
+#' @param coalitionPost At least two distinct product indices in the post-merger
 #'   coalition. Products not in this vector are treated as fringe.
 #' @param timingParam Common discount factor or vector named by firm, in (0,1).
 #'   Missing timing permits calibration under the common binding-factor restriction.
@@ -64,6 +65,12 @@
 #' At the unconstrained optimum, critical factors are bounds. A changed state
 #' with unidentified timing requires caller-supplied factors. The pre-merger
 #' result describes observed conduct, so supplied timing can imply negative slack.
+#' With known timing the post-merger game optimizes the markup even if
+#' ownership is unchanged. To separate a change in conduct from a transaction,
+#' solve a second scenario with unchanged ownership, costs, leader and coalition
+#' under the same timing. Compare the two post-state price vectors using
+#' \code{antitrust::calcPrices(fit, preMerger = FALSE)}. The price leadership
+#' vignette illustrates this comparison.
 #' With BLP, supply demand coefficients and integration information. Mean
 #' utilities are recovered or reused by antitrust. Without a coalition margin
 #' the BLP constructor assumes a zero pre-merger markup for cost recovery.
@@ -78,7 +85,8 @@
 #' @examples
 #' fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17),
 #'            c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
-#'            coalitionPre = 1:3, leader = "A", insideSize = 1000)
+#'            coalitionPre = 1:3, leader = "A", insideSize = 1000,
+#'            ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4)
 #' calcPriceLeadershipParams(fit)$critical
 #' @export
 ple <- function(
@@ -191,7 +199,8 @@ ple <- function(
 #' @return \code{calcPriceLeadershipParams} returns prices, level supermarkup,
 #' one-period firm payoffs per consumer, critical discount factors, full slack
 #' and the timing parameters used. It also reports pre-merger calibration
-#' residuals (implied minus observed proportional margin) and the source of
+#' residuals (implied minus observed proportional margin, so 0.01 means
+#' one percentage point above the observation) and the source of
 #' the pre-merger markup. \code{observedSharesPre} and \code{impliedSharesPre}
 #' are quantity shares at observed prices, and \code{shareResidualPre} is their
 #' difference (implied less observed). Both price vectors retain product labels
@@ -204,7 +213,8 @@ ple <- function(
 #' fit <- ple(
 #'   prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
 #'   margins = c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
-#'   coalitionPre = 1:3, leader = "A", insideSize = 1000
+#'   coalitionPre = 1:3, leader = "A", insideSize = 1000,
+#'   ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4
 #' )
 #' calcPriceLeadershipParams(fit)[c("supermarkup", "critical")]
 NULL

@@ -46,7 +46,7 @@ With a common discount factor of 0.4 the leader would choose
 `r round(base$unconstrained, 3)` without the incentive constraints.
 It can sustain only `r round(base$supermarkup, 3)`. Firm C gains little
 from continued cooperation relative to its opportunity to undercut its
-rivals. Its discounted slack reaches zero first. The other firms strictly
+rivals. Its slack (the discounted gain from staying) reaches zero first. The other firms strictly
 prefer to cooperate at this markup.
 
 ## A merger and an efficiency change
@@ -125,11 +125,8 @@ shares and margins in two steps.
 2. Use coalition margins to find the common markup that explains the gap
    between observed prices and ordinary Bertrand prices.
 
-For Logit demand, the first step uses the fringe firm's total market share.
-For each candidate common markup in the second step, subtract it from the
-coalition's observed prices, solve for fringe Bertrand prices, and use the
-ordinary Bertrand first-order conditions to infer coalition costs. Check the
-margin residuals to see how well a common markup fits the observed margins.
+The first step uses the fringe firm's total share. The second fits one
+markup to several margins, so inspect the discrepancies.
 
 In a new market, B acquires fringe firm F. The PLE coalition covers
 all active products of each member, so B brings product 4 into the
@@ -141,25 +138,24 @@ fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17), c(.4, NA, .35, .25),
            ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4,
            leader = "A", insideSize = 1000)
 diagnostics <- calcPriceLeadershipParams(fit)
-diagnostics$marginResidualPre
-diagnostics$critical
-diagnostics$timingSource
+round(100 * diagnostics$marginResidualPre, 2)  # percentage points
+round(diagnostics$critical, 3)
 round(100 * antitrust::calcPriceDelta(fit), 2)
 ```
 
-For a firm with deviation profit above punishment profit, its critical
-factor is $(D-C)/(D-B)$, where $C,D,B$ denote its leadership, deviation
-and punishment payoffs. At a strictly constrained positive markup, the
-largest critical factor can identify **one common factor** under the model.
-At the unconstrained optimum sustainability gives bounds. With differentiated
-patience, specify named factors for the firms in both ownership states.
-A solver residual describes numerical accuracy. Margin discrepancies measure
-how well the data fit the model.
+A needs a discount factor of .280 and B needs .210. If both are equally
+patient and one is just indifferent, A binds at .280. At the leader's
+unconstrained optimum these thresholds give only lower bounds. B buying F
+raises product 4's price the most (18.58%) as it joins the agreement.
+
+Fitted margins for products 1 and 3 miss the observations by +4.67 and
+−7.42 **percentage points**. These are differences in margin levels.
+Check whether measurement error could plausibly explain them before
+relying on the predicted price increases.
 
 ## A zero-markup boundary
 
-In the following two calibration examples ownership stays fixed by design.
-We omit the corresponding unchanged-ownership notification.
+An unchanged ownership warning is expected for the no-deal benchmarks below.
 
 ```{r boundary, warning=FALSE}
 p <- c(10, 12, 11, 9)
@@ -167,16 +163,30 @@ s <- c(.25, .20, .18, .17)
 own <- c("A", "A", "B", "F")
 alpha <- -.5
 bertrand_margin <- -1 / (alpha * p * (1 - ave(s, own, FUN = sum)))
-boundary <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3)
-calcPriceLeadershipParams(boundary)$supermarkup
+no_deal <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
+               timingParam = .4)
+deal <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
+            ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4,
+            timingParam = .4)
+without <- antitrust::calcPrices(no_deal, FALSE)
+with_deal <- antitrust::calcPrices(deal, FALSE)
+knitr::kable(cbind(observed = p, no_deal = without, deal = with_deal,
+                   effect_pct = 100 * (with_deal / without - 1)), digits = 2)
 ```
 
-Here the ordinary portfolio margins already explain the prices. At zero supermarkup each firm earns
-the same positive profit under cooperation, deviation and punishment.
-The payoff differences are zero. Nothing in that observation identifies
-patience. A changed ownership scenario then requires supplied timing.
+At the observed zero markup, cooperation, deviation and punishment yield
+equal positive profits. Patience is unidentified, so we assume .4.
+Even without a merger, optimizing leadership raises product 1's price
+from 10 to 10.78. Compare 11.59 with **10.78** to measure the effect of
+B buying F and bringing product 4 into the agreement under the same timing.
 
-## Advanced and optional BLP random coefficients
+```{r check-benchmark, include=FALSE}
+stopifnot(abs(calcPriceLeadershipParams(no_deal)$supermarkup) < 1e-7,
+          abs(without[1] - 10.78) < .005, abs(with_deal[1] - 11.59) < .005,
+          all(antitrust::checkEquilibrium(deal)$status %in% c("pass", "info")))
+```
+
+## Optional BLP random coefficients
 
 The Logit examples above give consumers the same price sensitivity. BLP lets
 that sensitivity vary. This example uses Gauss–Hermite quadrature, a fixed set
@@ -192,16 +202,9 @@ cbind(observed = calibration$observedSharesPre, implied = calibration$impliedSha
 ```
 
 `ple.blp()` accepts previously estimated price coefficients and heterogeneity.
-Omitting mean utilities lets the constructor recover them from the observed
-shares. If you supply them, their predicted shares at the observed prices must
-match under the selected draws and weights. The reported share differences
-compare demand predictions to observations before any change in conduct. Integration
-weights enter demand derivatives as well as probabilities, so heterogeneous
-consumer substitution changes the inferred costs and the gains from deviation.
-A coalition margin supplies the level-cost anchor. Without it the BLP constructor
-reports that it assumed a zero pre-merger markup. Both constructors model one
-common supermarkup and a specified
-coalition throughout each state.
+With mean utilities omitted, the constructor fits observed shares. Matching
+shares does not guarantee a fit to margins. Without a coalition margin
+BLP assumes a zero historical markup to recover costs.
 
 Mixed Logit portfolio profits can have multiple stationary prices.
 The solver checks first-order residuals and searches for profitable moves

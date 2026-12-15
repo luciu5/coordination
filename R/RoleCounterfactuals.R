@@ -26,7 +26,10 @@
 #'   These games keep fixed product dimensions and do not support entry.
 #' @return The solved native model for one step or an antitrust
 #'   \code{\link[antitrust:CounterfactualPath-class]{CounterfactualPath}} for multiple steps. Resume
-#'   the path with another \code{antitrust::simulate(path, proposal)} call.
+#'   the path with \code{antitrust::simulate(path, next_change)} using only
+#'   the new steps. Reusing a proposal repeats all its changes. Each step
+#'   compares with the previous state. A cost-only step has no new merging
+#'   parties, so its merging-party price index is undefined.
 #' @examples
 #' fit <- core_fringe(
 #'   prices = c(2, 2.25, 2.5), shares = c(.34, .25, .18),
@@ -35,7 +38,9 @@
 #' merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger")
 #' proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 #' path <- antitrust::simulate(fit, proposal)
-#' antitrust::result_at(path, "Saving")
+#' saving <- antitrust::result_at(path, "Saving")
+#' antitrust::calcPrices(saving, preMerger = FALSE)
+#' round(antitrust::calcPrices(path), 3)
 #' @name coordination-counterfactuals
 #' @importClassesFrom antitrust Counterfactual CounterfactualPath StructuralFit
 #' @importMethodsFrom antitrust simulate simulate_steps validate_counterfactual

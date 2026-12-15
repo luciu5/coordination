@@ -17,6 +17,9 @@ NULL
 #' using firm-level cooperation, deviation and punishment profits C, D and B.
 #' The critical factor is (D-C)/(D-B) when D exceeds B. Different product
 #' factors require summing the discounted payoff differences within the firm.
+#' For all products j of a participant, including those outside the agreement,
+#' compute \code{(Coord - Punish) / (1 - Discount) + Punish - Defect} by row.
+#' The incentive constraint holds if the sum for that firm is nonnegative.
 #' Missing market size gives per-unit-of-market-size payoffs.
 #'
 #' @return \code{calcProducerSurplusGrimTrigger} returns a \code{GrimPayoffs} data frame with rows

@@ -15,7 +15,7 @@ ple_equilibrium(quality, alpha, costs, owner, coalition, leader, timingParam)
 
 \item{owner}{One firm identifier per product.}
 
-\item{coalition}{Product indices covering the participating firms.}
+\item{coalition}{Product indices covering all products of each participating firm.}
 
 \item{leader}{Identifier of the firm choosing the common supermarkup.}
 

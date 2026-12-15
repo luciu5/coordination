@@ -8,12 +8,15 @@ guides. It documents existing behavior; it does not introduce new economic APIs.
 
 The [published PLE model](https://doi.org/10.1016/j.ijindorg.2023.102975)
 uses ordinary Bertrand prices under the firms' actual ownership as its
-reference. Leadership adds a common currency amount to coalition prices.
+reference. Leadership adds a common currency amount to output prices or subtracts it
+from input prices.
 Each deviator best responds with its entire portfolio against fixed rivals.
 Timing enters through the difference between leadership and punishment
 profits in all future periods. The price-leadership vignette reproduces
 Section 2.2 and shows how to distinguish binding common timing, lower
-bounds, and a zero-markup identification boundary.
+bounds, and a zero-markup identification boundary. When timing is supplied,
+compare the solved deal with a solved no-deal benchmark at the same discount
+factors. Observed prices may differ from both predictions.
 
 ## Grim Trigger portfolio comparison
 
@@ -70,6 +73,7 @@ fit <- coordination::ple.blp(
 )
 ```
 
+Unchanged ownership is intentional here, so the ownership warning is expected.
 Without a coalition margin this example assumes a zero pre-merger markup.
 Gauss–Hermite and supplied-node rules are deterministic. Monte Carlo integration
 requires explicit RNG/seed provenance; it is not needed by these teaching guides.

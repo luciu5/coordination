@@ -41,4 +41,7 @@ reference:
 - title: Counterfactual paths
   contents: coordination-counterfactuals
 - title: Package overview
-  contents: coordination-package
+  contents:
+  - coordination-package
+  - supportedModels
+  - coordination-checks

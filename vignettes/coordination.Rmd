@@ -51,14 +51,12 @@ round(100 * antitrust::calcPriceDelta(result), 2)
 
 A and B's products rise by about 8 percent. Even C and D raise prices.
 To understand how much the responses depend on strategic roles, try the
-[same transaction under four games](role-games.html).
+[same transaction under four games](role-games.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd)).
 
-For a Stackelberg leader, followers choose $p_F(p_L)$. Differentiating
-the leader's profit adds $(\partial p_F/\partial p_L)^T\nabla_F\pi_L$
-to its direct gradient. Under Cournot, quantities replace prices as the
-strategic variables. In the simultaneous core-fringe model, fringe products
-instead face the perceived derivative holding the demand index fixed.
-For Logit prices this gives $p_i-c_i=1/|\alpha|$ on the fringe.
+A Stackelberg leader anticipates followers' responses to its price.
+Under Cournot the strategic choices are quantities. A fringe seller in
+the core-fringe game treats the market demand index as fixed. For Logit
+pricing this gives a constant markup $p_i-c_i=1/|\alpha|$.
 
 ## Ask what sustains a higher price
 
@@ -70,13 +68,14 @@ $$
 \frac{C}{1-\delta} \ge D + \frac{\delta P}{1-\delta}.
 $$
 
-Every participant must prefer cooperation, allowing ties. A merger can
-change all three payoffs. In [Grim Trigger](grim-trigger.html), the analyst
-specifies which products are priced jointly. In [PLE](price-leadership.html),
+The left side minus the right is **slack**. Every firm needs nonnegative
+slack. At zero the constraint **binds** and the firm is indifferent. A merger can
+change all three payoffs. In [Grim Trigger](grim-trigger.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd)), the analyst
+specifies which products are priced jointly. In [PLE](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)),
 coalition prices equal $p_i^B + m$ in an output market. The leader chooses
 the common markup $m$ to maximize its portfolio profit subject to every
-participating firm's incentive constraint. Fringe firms best respond.
-The two models can give different conclusions even with identical ownership.
+participating firm's incentive constraint. Fringe firms choose their most profitable response. In an input market,
+coordinating buyers subtract the markup from the Bertrand price.
 
 ## What the data can tell you
 
@@ -109,9 +108,9 @@ checks <- antitrust::checkEquilibrium(result)
 checks[checks$check == "stationarity", c("stage", "product", "value", "status")]
 ```
 
-A small stationarity residual tells you how closely choices satisfy the
-model equations. Compare fitted margins with observations separately.
-In a repeated game, inspect each firm's incentive slack. A negative value
-can be the economic answer. An unavailable check supplies no evidence
-about the condition. None of these calculations estimates the probability
+**Stationarity** means a tiny price change has no first-order profit benefit.
+Here all pricing checks pass, yet product 4's observed margin is about 33%
+below its fitted margin. `calcDiagnostics()` reports this as a positive gap
+relative to the fitted margin. An `unavailable` check gives no verdict.
+None of these calculations estimates the probability
 that firms coordinate.

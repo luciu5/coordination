@@ -85,11 +85,11 @@ a k x k binary matrix of exclusive pre-merger ownership.}
 indicate which firm produced a product after the merger OR
 a k x k binary matrix of exclusive post-merger ownership.}
 
-\item{coalitionPre}{A numeric vector of product indices that are part of the
+\item{coalitionPre}{At least two distinct product indices defining the
 pre-merger coordinating coalition. Products not in this vector are treated as fringe.
-Internally converted to a control matrix.}
+Include every active product of each participating firm in each state.}
 
-\item{coalitionPost}{A numeric vector of product indices in the post-merger
+\item{coalitionPost}{At least two distinct product indices in the post-merger
 coalition. Products not in this vector are treated as fringe.}
 
 \item{timingParam}{Common discount factor or vector named by firm, in (0,1).
@@ -169,8 +169,9 @@ A PriceLeadership (Logit) or PriceLeadershipBLP (random-coefficient)
 S4 object. Supermarkups are in currency per unit.
 }
 \description{
-Coalition firms add a common level supermarkup to ordinary
-Bertrand prices. Fringe firms best respond. The leader chooses its most
+Coalition firms add a common amount to Bertrand prices in output
+markets and subtract it in input markets. Fringe firms best respond.
+The leader chooses its most
 profitable sustainable markup given one-period portfolio deviations and
 permanent reversion to ordinary Bertrand prices.
 }
@@ -184,6 +185,12 @@ leader optimum identifies a common factor only under a binding constraint.
 At the unconstrained optimum, critical factors are bounds. A changed state
 with unidentified timing requires caller-supplied factors. The pre-merger
 result describes observed conduct, so supplied timing can imply negative slack.
+With known timing the post-merger game optimizes the markup even if
+ownership is unchanged. To separate a change in conduct from a transaction,
+solve a second scenario with unchanged ownership, costs, leader and coalition
+under the same timing. Compare the two post-state price vectors using
+\code{antitrust::calcPrices(fit, preMerger = FALSE)}. The price leadership
+vignette illustrates this comparison.
 With BLP, supply demand coefficients and integration information. Mean
 utilities are recovered or reused by antitrust. Without a coalition margin
 the BLP constructor assumes a zero pre-merger markup for cost recovery.
@@ -194,7 +201,8 @@ deviations. This finite check does not prove global optimality.
 \examples{
 fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17),
            c(.40, NA, .35, .25), ownerPre = c("A", "A", "B", "C"),
-           coalitionPre = 1:3, leader = "A", insideSize = 1000)
+           coalitionPre = 1:3, leader = "A", insideSize = 1000,
+           ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4)
 calcPriceLeadershipParams(fit)$critical
 }
 \references{

@@ -75,8 +75,7 @@ coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
 ```
 
 C and D keep their prices at 11 and 9 and sell more in this example with unchanged marginal costs.
-The atomistic MonCom condition lets fringe firms earn a markup while taking
-aggregate demand conditions as given. Compare changes with each model's own
+Each fringe firm treats the market demand index as fixed when pricing. Compare changes with each model's own
 calibrated baseline.
 
 ```{r role-residual-check, include=FALSE}
@@ -126,18 +125,16 @@ accuracy <- function(x) {
   stopifnot(any(post), all(tests$status[post] == "pass"))
   c(product_2_pre_cost = unname(antitrust::calcMC(x, TRUE)[2]),
     max_margin_discrepancy_pct = max(abs(antitrust::calcDiagnostics(x)$Margins)),
-    max_post_residual = max(tests$value[post]))
+    max_post_residual = max(abs(tests$value[post])))
 }
-knitr::kable(signif(t(vapply(results, accuracy, numeric(3))), 3))
+comparison <- as.data.frame(t(vapply(results, accuracy, numeric(3))))
+comparison$max_post_residual <- formatC(comparison$max_post_residual, format = "e", digits = 1)
+knitr::kable(comparison, digits = 2)
 ```
 
-The fitted price coefficient and recovered costs can differ across columns.
-This exercise asks how an analyst's prediction changes when fitting each
-model to the evidence. To isolate a change in conduct holding demand and
-costs fixed, one would have to solve for a new baseline under the new game.
-Even passing numerical checks can coexist with sizable margin discrepancies.
-For instance, the largest Stackelberg discrepancy with A leading is about
-33% of the fitted margin. The residuals use model-specific scales.
+Demand and costs are refitted for each game. To isolate conduct alone,
+hold both fixed and solve a new baseline. With A leading, the largest
+margin gap is 33% of the fitted margin even though all pricing checks pass.
 
 ## Follow a merger with cost savings
 
@@ -153,17 +150,33 @@ antitrust::summary(path)
 antitrust::calcPrices(path)
 ```
 
-The same grammar works for `core_fit`. Continue a path with another
-`antitrust::simulate(path, proposal)` call. Cost changes compound, and
-products that exit stay out. These native games use fixed product sets
-with optional exits.
+Read each summary row relative to the previous step. Here `cv` is the
+compensation consumers need to offset a loss, and `ps_change` is the change
+in producer surplus, both in currency per period. The saving offsets about
+122 of the merger's 548 in consumer harm. Product 2 falls from 13.21 to
+12.51, still above its original 12.
+
+Continue with **only the new change**. Reusing `proposal` repeats both steps,
+turning the 10% cost cut into a cumulative 19% cut.
+
+```{r continue-path}
+extra <- antitrust::counterfactual(costs = c(Prod1 = -.05), label = "Saving on 1")
+extended <- antitrust::simulate(path, extra)
+round(antitrust::calcPrices(extended), 2)
+```
+
+```{r check-continuation, include=FALSE}
+all_prices <- antitrust::calcPrices(extended)
+stopifnot(ncol(all_prices) == 4L,
+          isTRUE(all.equal(all_prices[, 1:3], antitrust::calcPrices(path))),
+          abs(all_prices[2, 3] - 12.508) < .001,
+          all_prices[1, 4] < all_prices[1, 3])
+```
 
 ## How a follower response enters the leader condition
 
-A leader considers both the direct effect of its own action on profit and how
-followers will respond. When prices are strategic complements, a higher leader
-price can lead followers to raise theirs too. The direction and size of the
-response depend on the game and the market.
+When prices are strategic complements, a higher leader price can induce
+followers to raise their prices. How does the leader account for this?
 
 Let $a_L,a_F$ be the vectors of leader and follower actions. For price
 competition these are prices. For Cournot they are quantities and inverse
@@ -225,11 +238,8 @@ margins or revenue shares may be undefined. Use dollar markdowns
 `antitrust::calcMargins(object, level=TRUE)` and inspect the diagnostic
 attributes rather than interpreting missing normalized measures as zero.
 
-### Advanced tariff extensions
-
-The trade package handles tariff promotion under its separate physical and
-effective cost contract. Direct retention arguments in the native role games
-require the matching effective-cost treatment described in their help pages.
+For tariffs, see the help on revenue retention and effective costs in
+`?core_fringe`.
 
 See `?coordination::stackelberg`, `?core_fringe`, the
 [PLE identification guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)), and the

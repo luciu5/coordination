@@ -11,20 +11,19 @@ Start with [Leadership, coordination and merger effects](vignettes/coordination.
 
 ## Development installation
 
-Install antitrust 1.0.1 or later before coordination.
+With Pandoc available (included with RStudio), run this once in a fresh R
+session. The last install rebuilds the guides even if that revision is already installed. Use antitrust 1.0.1 or later.
 
 ```r
-remotes::install_github("luciu5/antitrust")
-remotes::install_github("luciu5/coordination")
-```
-
-To read the four guides locally, install Pandoc and run the following in a fresh R session after installing antitrust.
-
-```r
-install.packages(c("knitr", "rmarkdown"))
-remotes::install_github("luciu5/coordination", build_vignettes = TRUE)
+install.packages(c("remotes", "knitr", "rmarkdown"))
+remotes::install_github("luciu5/antitrust", upgrade = "never")
+remotes::install_github("luciu5/coordination", build_vignettes = TRUE,
+                        force = TRUE, upgrade = "never")
 browseVignettes("coordination")
 ```
+
+For an installation without guides, omit `build_vignettes = TRUE` and
+`force = TRUE`. Pandoc is then optional.
 
 ## Choose a workflow
 
@@ -44,7 +43,7 @@ model named `stackelberg()`.
 ## A small ownership scenario
 
 This illustrative core-fringe game has two strategic core firms and two firms
-using the atomistic MonCom fringe condition. A acquires B; C and D remain fringe.
+using the atomistic MonCom fringe condition. A acquires B. C and D remain fringe.
 Prices are currency per unit, and unconditional quantity shares sum to .80,
 leaving a .20 outside share. This is a deterministic scenario, not an estimate
 of whether coordination occurs.
@@ -65,7 +64,8 @@ data.frame(
 )
 ```
 
-Read price changes relative to each product's fitted pre-merger price. The
+A passing check means the pricing equations hold within tolerance. Compare
+each price with its fitted pre-merger value. The
 [role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) explains
 how A inherits its core role, how to specify a different role, and how to
 check and continue a simulation.

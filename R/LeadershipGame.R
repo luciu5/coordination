@@ -166,7 +166,7 @@ ple_solution <- function(g, delta, observed = NULL) {
 #' @param alpha Negative marginal utility of price.
 #' @param costs Constant marginal costs in currency per unit.
 #' @param owner One firm identifier per product.
-#' @param coalition Product indices covering the participating firms.
+#' @param coalition Product indices covering all products of each participating firm.
 #' @param leader Identifier of the firm choosing the common supermarkup.
 #' @param timingParam Common discount factor or vector named by firm.
 #' @return A \code{LeadershipSolution} list with leadership and Bertrand prices, the constrained and

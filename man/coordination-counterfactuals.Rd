@@ -21,7 +21,10 @@ Later steps retain this vector. Use \code{stackelberg_simulate()} or
 \value{
 The solved native model for one step or an antitrust
   \code{\link[antitrust:CounterfactualPath-class]{CounterfactualPath}} for multiple steps. Resume
-  the path with another \code{antitrust::simulate(path, proposal)} call.
+  the path with \code{antitrust::simulate(path, next_change)} using only
+  the new steps. Reusing a proposal repeats all its changes. Each step
+  compares with the previous state. A cost-only step has no new merging
+  parties, so its merging-party price index is undefined.
 }
 \description{
 Apply an antitrust counterfactual to a model returned by
@@ -52,5 +55,7 @@ fit <- core_fringe(
 merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger")
 proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 path <- antitrust::simulate(fit, proposal)
-antitrust::result_at(path, "Saving")
+saving <- antitrust::result_at(path, "Saving")
+antitrust::calcPrices(saving, preMerger = FALSE)
+round(antitrust::calcPrices(path), 3)
 }
