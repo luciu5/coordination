@@ -123,11 +123,10 @@ knitr::kable(subset(scope, firm == "B", select = c(agreement, state, critical, I
              digits = 3, row.names = FALSE)
 ```
 
-B's critical factor falls under either agreement. With only products 1 and 3
-covered, buying product 4 makes cooperation attractive to B at 0.8.
-With full coverage B still wants to deviate after the merger. Relative to
-the narrower agreement, joint pricing of product 4 raises B's payoff from
-undercutting and lowers its coordinated portfolio profit in this market.
+At .8, B accepts the narrower agreement after the merger (.419 required)
+but rejects full coverage (.889 required). B can reprice both products
+when deviating in either case. Including product 4 in joint pricing
+raises B's deviation profit and lowers its profit from cooperating.
 A threshold above one means no admissible common factor suffices.
 Check **every** participating firm before concluding that a strategy is sustainable.
 

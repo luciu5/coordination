@@ -42,11 +42,8 @@ model named `stackelberg()`.
 
 ## A small ownership scenario
 
-This illustrative core-fringe game has two strategic core firms and two firms
-using the atomistic MonCom fringe condition. A acquires B. C and D remain fringe.
-Prices are currency per unit, and unconditional quantity shares sum to .80,
-leaving a .20 outside share. This is a deterministic scenario, not an estimate
-of whether coordination occurs.
+A and B set prices strategically. C and D take the market demand index as
+given. A buys B. The shares sum to .80, leaving .20 for the outside good.
 
 ```r
 library(coordination)
@@ -57,18 +54,14 @@ fit <- coordination::core_fringe(
 )
 proposal <- antitrust::counterfactual(ownership = c(Prod2 = "A"))
 merger <- antitrust::simulate(fit, proposal)
-antitrust::checkEquilibrium(merger)
-data.frame(
-  price_pre = antitrust::calcPrices(fit, preMerger = TRUE),
-  price_post = antitrust::calcPrices(merger, preMerger = FALSE)
-)
+round(100 * antitrust::calcPriceDelta(merger), 2)
 ```
 
-A passing check means the pricing equations hold within tolerance. Compare
-each price with its fitted pre-merger value. The
-[role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) explains
-how A inherits its core role, how to specify a different role, and how to
-check and continue a simulation.
+A raises its two prices by 8.34% and 9.10%. C and D sell more at unchanged
+prices because their costs and atomistic Logit markups stay fixed. Under
+simultaneous Bertrand pricing, the same rivals raise prices by 0.81% and
+0.93%. The [role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd)
+compares the four games and checks their pricing conditions.
 
 ## Task guides
 

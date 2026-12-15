@@ -7,25 +7,22 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-A buys B. Could the transaction raise prices because A now earns the margin
-on sales diverted to B? Because rivals follow A's price increases? Because
-the merger makes a pricing agreement easier to sustain? Each question calls
-for a different counterfactual. Start by identifying what a firm can change
-on its own and what happens after it does.
+A buys B. The merger can raise A's prices and make a pricing agreement
+between **C and D** sustainable, even though neither rival changes hands.
+We use one `antitrust` simulation to examine both effects.
 
 ## Choose a game
 
-| Question | Model | Starting point |
+| Starting point in `antitrust` | What `coordination` adds | Function |
 |---|---|---|
-| What if firms set prices simultaneously? | Bertrand | `antitrust::calibrate()` |
-| What if A commits first and anticipates its rivals' responses? | Stackelberg | `coordination::stackelberg()` |
-| What if fringe firms take the market demand index as given? | Core-fringe | `core_fringe()` |
-| Will each participant prefer a specified agreement to deviating? | Grim Trigger | `calcProducerSurplusGrimTrigger()` |
-| How far above Bertrand can the leader profitably take the coalition? | Price leadership equilibrium (PLE) | `ple()`, `ple.blp()` or `ple_equilibrium()` |
+| Simultaneous Bertrand or Cournot competition | Leaders commit to prices or quantities before followers respond | `coordination::stackelberg()` |
+| Monopolistic competition | Strategic core firms compete alongside an atomistic fringe | `core_fringe()` |
+| A fitted Bertrand market and its merger simulation | Test whether each firm prefers an agreement to a one-time deviation | `calcProducerSurplusGrimTrigger()` |
+| Observed prices, shares and margins | Fit a price leadership equilibrium (PLE) | `ple()` or `ple.blp()` |
+| Known Logit demand and costs | Find the leader's most profitable sustainable markup | `ple_equilibrium()` |
 
-Stackelberg leadership can arise in a one-period game. A price leader in
-PLE relies on future punishment to deter undercutting. Even a firm that
-moves first in the former game need not belong to a coalition in the latter.
+The first two games require no agreement. The last three rows describe
+repeated games in which future punishment can deter undercutting.
 
 ## Start from unilateral incentives
 
@@ -49,14 +46,9 @@ result <- antitrust::simulate(fit, deal)
 round(100 * antitrust::calcPriceDelta(result), 2)
 ```
 
-A and B's products rise by about 8 percent. Even C and D raise prices.
-To understand how much the responses depend on strategic roles, try the
-[same transaction under four games](role-games.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd)).
-
-A Stackelberg leader anticipates followers' responses to its price.
-Under Cournot the strategic choices are quantities. A fringe seller in
-the core-fringe game treats the market demand index as fixed. For Logit
-pricing this gives a constant markup $p_i-c_i=1/|\alpha|$.
+Prices of A's and B's products rise by about 8%. C and D raise theirs by
+less than 1%. The [role comparison](role-games.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd))
+shows how these responses depend on who moves first.
 
 ## Ask what sustains a higher price
 
@@ -68,14 +60,36 @@ $$
 \frac{C}{1-\delta} \ge D + \frac{\delta P}{1-\delta}.
 $$
 
-The left side minus the right is **slack**. Every firm needs nonnegative
-slack. At zero the constraint **binds** and the firm is indifferent. A merger can
-change all three payoffs. In [Grim Trigger](grim-trigger.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd)), the analyst
-specifies which products are priced jointly. In [PLE](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)),
-coalition prices equal $p_i^B + m$ in an output market. The leader chooses
-the common markup $m$ to maximize its portfolio profit subject to every
-participating firm's incentive constraint. Fringe firms choose their most profitable response. In an input market,
-coordinating buyers subtract the markup from the Bertrand price.
+The difference between the two sides is **slack**. Every participant
+needs nonnegative slack. At zero the constraint **binds**.
+
+Suppose C and D price products 3 and 4 jointly. Under
+[Grim Trigger](grim-trigger.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd)),
+a deviation brings back Bertrand pricing forever. Each rival owns one
+product and earns more from deviation than punishment, so its minimum
+discount factor is $(D-C)/(D-P)$. We choose .37 to illustrate the switch.
+
+```{r rivals}
+rivals <- function(market, pre) {
+  x <- coordination::calcProducerSurplusGrimTrigger(
+    market, coalition = 3:4, discount = rep(.37, 4), preMerger = pre)
+  data.frame(firm = c("C", "D"), state = if (pre) "Before" else "After",
+             critical = with(x, (Defect - Coord) / (Defect - Punish)),
+             willing = x$IC)
+}
+comparison <- rbind(rivals(fit, TRUE), rivals(result, FALSE))
+knitr::kable(comparison, digits = 3, row.names = FALSE)
+```
+
+D determines the threshold in both states. After A buys B, D gains more
+from undercutting today, but it also loses more each future period under
+punishment. The latter effect dominates. The agreement becomes sustainable
+at .37 as the threshold falls from .396 to .342.
+
+[Price leadership](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd))
+asks how far a leader will move prices while keeping every participant
+willing to cooperate. Sellers add a common markup to Bertrand prices.
+Coordinating buyers subtract it in input markets.
 
 ## What the data can tell you
 
@@ -101,8 +115,6 @@ Grim Trigger takes the discount factors as inputs.
 ## Check the result
 
 ```{r checks}
-models <- coordination::supportedModels()
-unique(models[c("interface", "input", "diagnostics")])
 antitrust::calcDiagnostics(fit)
 checks <- antitrust::checkEquilibrium(result)
 checks[checks$check == "stationarity", c("stage", "product", "value", "status")]

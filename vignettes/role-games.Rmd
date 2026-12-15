@@ -111,10 +111,10 @@ barplot(t(changes), beside = TRUE, col = c("#243B53", "#008575", "#CB612A", "#8C
         args.legend = list(x = "topright", bty = "n", cex = .8))
 ```
 
-Product 2 rises about 10.1% when its buyer leads and 8.5% when C leads.
-C's own price rises most when C leads. The fringe firms in the last
-column keep their prices fixed because their perceived Logit markup and
-marginal costs remain unchanged even as customers switch to them.
+Product 2's price rises 10.1% when its buyer leads and 8.5% when C leads.
+C's own increase is largest when it moves first. As fringe firms, C and D
+instead keep prices fixed. Their perceived Logit markup is constant and
+the merger leaves their costs unchanged.
 
 ### Separate calibration from numerical accuracy
 

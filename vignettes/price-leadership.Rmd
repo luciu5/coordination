@@ -108,12 +108,12 @@ axis(2, at = 1:2, labels = c("A", "B"), las = 1)
 par(old)
 ```
 
-Before the merger, C binds. B binds at every post-merger grid point.
-The common markup rises from `r round(markup[1], 4)` to
-`r round(tail(markup, 1), 4)`. A's product 1 faces a lower Bertrand
-price as B becomes more efficient, but the additional common markup more
-than offsets that effect. The cost saving still lowers product 3's price
-relative to the merger without savings.
+C's incentive constraint binds before the merger and B's binds throughout
+the savings range after it. As savings rise from 0 to 50%, the common
+markup increases from `r round(markup[1], 4)` to `r round(tail(markup, 1), 4)`.
+That increase more than offsets the small decline in A's Bertrand price.
+Product 3 gets cheaper relative to the merger without savings, while
+rival product 1 gets slightly more expensive.
 
 ## What observations identify
 
