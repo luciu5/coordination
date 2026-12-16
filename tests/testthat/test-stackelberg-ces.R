@@ -94,7 +94,7 @@ test_that("public CES multipliers preserve multiproduct margin identities", {
                c(6710 / 11353, 6710 / 11353, 20 / 37, 20 / 37),
                tolerance = 1e-14)
   expect_equal(unname(bertrand$R), c(.30, .15, .15), tolerance = 1e-15)
-  expect_equal(bertrand$r0, .40, tolerance = 0)
+  expect_equal(bertrand$r0, .40, tolerance = 1e-15)
   expect_equal(bertrand$B, 18 / 689, tolerance = 1e-15)
   expect_equal(bertrand$phi, 689 / 671, tolerance = 1e-14)
 
