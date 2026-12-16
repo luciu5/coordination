@@ -1,13 +1,3 @@
-ces_fixture <- function(gamma = 2, conduct = "bertrand", shares = c(.25, .20, .18, .17),
-                        owner = c("A", "B", "C", "D"), leaders = "A", ...) {
-  stackelberg(
-    prices = c(10, 12, 11, 9, 10)[seq_along(shares)], shares = shares,
-    margins = rep(NA_real_, length(shares)), ownerPre = owner,
-    leadersPre = leaders, demand = "ces", gamma = gamma, conduct = conduct,
-    insideSize = 1000, priceOutside = 2, ...
-  )
-}
-
 test_that("CES extends antitrust CES with unconditional revenue shares", {
   fit <- ces_fixture(gamma = 2.4)
   expect_s4_class(fit, "StackelbergCES")

@@ -45,10 +45,10 @@ test_that("cost recovery and ICs are invariant to currency and BLP tends to Logi
   g <- ple_equilibrium(v, -1.5, cost, owner, 1:3, "A", .4)
   p <- g$prices
   w <- exp(v - 1.5 * p)
-  run <- function(k, sigma) ple.blp(k*p, w / (1 + sum(w)), (p-cost)/p,
+  run <- function(k, sigma) with_same_owners(ple.blp(k*p, w / (1 + sum(w)), (p-cost)/p,
     ownerPre = owner, coalitionPre = 1:3, leader = "A", timingParam = .4,
     insideSize = 200, slopes = list(alpha = -1.5/k, sigma = sigma/k),
-    integration = "gauss-hermite", nNodes = 5)
+    integration = "gauss-hermite", nNodes = 5))
   z <- run(1, 0)
   expect_equal(z@supermarkupPre, g$supermarkup, tolerance = 1e-7)
   d <- run(1, .08)
@@ -71,7 +71,7 @@ test_that("ordinary portfolio margins yield a zero wedge and unidentified timing
   s <- c(.25, .20, .18, .17)
   owner <- c("A", "A", "B", "F")
   margins <- 1 / (.5*p*(1 - ave(s, owner, FUN = sum)))
-  fit <- ple(p, s, margins, ownerPre = owner, coalitionPre = 1:3)
+  fit <- with_same_owners(ple(p, s, margins, ownerPre = owner, coalitionPre = 1:3))
   state <- calcPriceLeadershipParams(fit)
   expect_equal(state$supermarkup, 0)
   expect_true(all(is.na(state$timingParam)))
@@ -84,8 +84,8 @@ test_that("ordinary portfolio margins yield a zero wedge and unidentified timing
 test_that("leadership reproduces observed shares and total inside units before pricing", {
   s <- c(.25, .2, .18, .17)
   p <- c(10, 12, 11, 9)
-  run <- function(slopes, ...) ple.blp(p, s, ownerPre = LETTERS[1:4],
-    coalitionPre = 1:2, insideSize = 1000, slopes = slopes, ...)
+  run <- function(slopes, ...) with_same_owners(ple.blp(p, s, ownerPre = LETTERS[1:4],
+    coalitionPre = 1:2, insideSize = 1000, slopes = slopes, ...))
   expect_error(run(list(alpha = -.5, sigma = 0, meanval = rep(0, 4))), "reproduce observed shares")
   expect_error(run(list(alpha = -.5, sigma = 0, contractionMaxIter = 1)), "did not converge")
   expect_error(run(list(alpha = -.5, sigma = 0), normIndex = 2), "summing to one")

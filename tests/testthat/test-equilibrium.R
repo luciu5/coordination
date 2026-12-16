@@ -44,7 +44,7 @@ test_that("unsustainable historical conduct differs from a pricing error and mis
   x@pricePost[1] <- x@pricePost[1] + .1
   d <- checkEquilibrium(x)
   expect_true(any(d$check == "common_markup" & d$status == "fail"))
-  y <- suppressWarnings(fixture_ple_blp())
+  y <- fixture_ple_blp()
   d <- checkEquilibrium(y)
   expect_true(any(d$check == "timing" & d$status == "unavailable"))
   expect_false(any(d$status %in% c("fail", "error")))

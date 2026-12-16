@@ -1,43 +1,36 @@
-test_that("coordination namespace contains no private antitrust (:::) access", {
-  ## Inspect the deparsed source of every object bound in the coordination
-  ## namespace (functions, generics, and method bodies). This is robust to
-  ## whether the package is loaded via load_all() or as an installed image,
-  ## since :::/getFromNamespace calls survive both source and byte-compiled
-  ## forms in the deparsed body text.
+test_that("coordination functions and S4 methods avoid private antitrust access", {
   ns <- asNamespace("coordination")
-  objs <- mget(ls(ns, all.names = TRUE), envir = ns)
-
-  deparse_all <- function(x) {
-    if (is.function(x)) {
-      paste(deparse(body(x)), collapse = "\n")
-    } else if (methods::is(x, "MethodDefinition") || methods::is(x, "genericFunction")) {
-      paste(deparse(x), collapse = "\n")
-    } else {
-      ""
+  functions <- Filter(is.function, mget(ls(ns, all.names = TRUE), envir = ns))
+  # S4 method bodies live in separate dispatch tables.
+  for (generic in as.character(methods::getGenerics(where = ns))) {
+    registered <- methods::findMethods(generic, where = ns)
+    for (sig in names(registered)) {
+      functions[[paste(generic, sig)]] <- registered[[sig]]
     }
   }
-
-  text <- vapply(objs, deparse_all, character(1))
-
-  hits <- grep("antitrust:::|getFromNamespace\\(|asNamespace\\(\"antitrust\"\\)", text)
-  expect_length(hits, 0)
+  expect_true("calcPrices StackelbergLogit" %in% names(functions))
+  code <- vapply(functions, function(f) paste(deparse(f), collapse = "\n"), character(1))
+  hits <- grep("antitrust:::|getFromNamespace\\(|asNamespace\\(\"antitrust\"\\)", code)
+  expect_identical(names(code)[hits], character())
 })
 
-test_that("coordination only calls exported antitrust generics/classes", {
-  imports <- getNamespaceImports("coordination")[["antitrust"]]
-  expect_true(is.null(imports) || all(nzchar(imports)))
-  ## Every symbol coordination imports from antitrust must appear in
-  ## antitrust's own NAMESPACE export surface.
-  ns <- asNamespace("antitrust")
-  exported <- getNamespaceExports(ns)
-  imported_generics <- c("calcPrices", "calcMargins", "calcSlopes", "calcMC",
-                          "calcProducerSurplus", "calcShares", "calcQuantities",
-                          "ownerToMatrix", "ownerToVec")
-  for (g in imported_generics) {
-    has_export <- g %in% exported ||
-      length(methods::getGenerics(ns)@.Data[methods::getGenerics(ns)@.Data == g]) > 0
-    expect_true(has_export, info = paste("generic not public in antitrust:", g))
+test_that("all antitrust imports name public functions, methods or classes", {
+  path <- getNamespaceInfo(asNamespace("coordination"), "path")
+  spec <- parseNamespaceFile(basename(path), dirname(path))
+  imported <- function(entries) {
+    from_parent <- Filter(function(entry) identical(entry[[1L]], "antitrust"), entries)
+    unlist(lapply(from_parent, `[[`, 2L), use.names = FALSE)
   }
+  functions <- imported(spec$imports)
+  generics <- imported(spec$importMethods)
+  classes <- imported(spec$importClasses)
+  expect_true("checkEquilibrium" %in% functions)
+  expect_true("simulate" %in% generics)
+  expect_true("Logit" %in% classes)
+  exported <- getNamespaceExports("antitrust")
+  expect_identical(setdiff(c(functions, generics), exported), character())
+  class_names <- vapply(classes, methods::classMetaName, character(1))
+  expect_identical(setdiff(class_names, exported), character())
 })
 
 test_that("antitrust package itself does not depend on coordination", {

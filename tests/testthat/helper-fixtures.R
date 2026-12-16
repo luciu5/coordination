@@ -1,3 +1,21 @@
+# These fixtures intentionally reuse the same owners at both stages.
+# Leave all other warnings visible, including solver and integration warnings.
+with_same_owners <- function(expr) {
+  withCallingHandlers(expr, warning = function(w) {
+    if (identical(conditionMessage(w), "'ownerPost' and 'ownerPre' are the same")) {
+      invokeRestart("muffleWarning")
+    }
+  })
+}
+
+fixture_fit <- function(constructor, args) {
+  if (identical(args$ownerPre, args$ownerPost)) {
+    with_same_owners(do.call(constructor, args))
+  } else {
+    do.call(constructor, args)
+  }
+}
+
 fixture_ple <- function(...) {
   args <- list(
     prices = c(10, 12, 11, 9),
@@ -9,7 +27,7 @@ fixture_ple <- function(...) {
     insideSize = 1000
   )
   args[names(list(...))] <- list(...)
-  do.call(ple, args)
+  fixture_fit(ple, args)
 }
 
 fixture_bertrand <- function(...) {
@@ -24,31 +42,24 @@ fixture_bertrand <- function(...) {
     insideSize = 1000
   )
   args[names(list(...))] <- list(...)
-  do.call(antitrust::logit, args)
+  fixture_fit(antitrust::logit, args)
+}
+
+blp_market <- function(demographic = FALSE) {
+  owners <- c("Bank1", "Bank2", "Bank3", "Fringe")
+  slopes <- list(alphaMean = -5.767013, alpha = -5.767013, sigma = .5, sigmaNest = 1)
+  if (demographic) {
+    slopes <- c(slopes, list(nDemog = 1L, piDemog = .4, demogMean = .2,
+                             demogCov = matrix(4, 1L, 1L)))
+  }
+  list(prices = c(.93, .88, 1.10, 1.02), shares = c(.35, .25, .25, .15),
+       ownerPre = owners, ownerPost = owners, coalitionPre = 1:3, coalitionPost = 1:3,
+       insideSize = 1000, slopes = slopes)
 }
 
 fixture_ple_blp <- function(...) {
-  ## Beer-industry style BLP price leadership fixture. Uses a DETERMINISTIC
-  ## integration rule (gauss-hermite) with share inversion so the fit is
-  ## RNG-free and reproducible across processes (needed for cross-package
-  ## parity). Products 1-3 coordinate; product 4 is fringe.
-  shares <- c(.35, .25, .25, .15)
-  prices <- c(.93, .88, 1.10, 1.02)
-  alpha <- -5.767013
-  args <- list(
-    prices = prices,
-    shares = shares,
-    ownerPre = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    ownerPost = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    coalitionPre = 1:3,
-    coalitionPost = 1:3,
-    insideSize = 1000,
-    integration = "gauss-hermite",
-    slopes = list(
-      alphaMean = alpha, alpha = alpha, sigma = .5,
-      sigmaNest = 1
-    )
-  )
+  args <- blp_market()
+  args$integration <- "gauss-hermite"
   args[names(list(...))] <- list(...)
-  do.call(ple.blp, args)
+  fixture_fit(ple.blp, args)
 }

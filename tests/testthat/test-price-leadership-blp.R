@@ -1,40 +1,20 @@
-# BLP-demand price leadership regressions. Ported from antitrust's
-# test-blp-integration-regressions.R (the two PriceLeadershipBLP tests that
-# were removed when PLE-BLP migrated here). The demographic-node test is
-# rewritten to avoid antitrust private access: instead of recomputing the
-# Gauss-Hermite nodes via antitrust:::.blp_normal_nodes, we assert the
-# observable public-slot identity demogDraws == demogMean + sqrt(demogCov) *
-# consDraws, which holds for the one-demographic, sigma = 0 GH case.
-
 test_that("PriceLeadershipBLP uses the shared integration rules", {
-  shares <- c(.35, .25, .25, .15)
-  prices <- c(.93, .88, 1.10, 1.02)
-  alpha <- -5.767013
-  common <- list(
-    prices = prices, shares = shares,
-    ownerPre = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    ownerPost = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    coalitionPre = 1:3, coalitionPost = 1:3,
-    insideSize = 1000,
-    slopes = list(
-      alphaMean = alpha, alpha = alpha, sigma = .5,
-      sigmaNest = 1
-    )
-  )
-  default_rule <- suppressWarnings(do.call(ple.blp, common))
+  common <- blp_market()
+  default_rule <- fixture_fit(ple.blp, common)
   expect_identical(default_rule@slopes$integration, "gauss-hermite")
   expect_length(default_rule@slopes$consDraws, 31L)
 
-  quadrature <- suppressWarnings(do.call(
-    ple.blp, c(common, list(integration = "gauss-hermite", nNodes = 15L))
-  ))
+  quadrature <- fixture_fit(ple.blp, c(common, list(
+    integration = "gauss-hermite", nNodes = 15L
+  )))
   expect_identical(quadrature@slopes$integration, "gauss-hermite")
   expect_length(quadrature@slopes$consDraws, 15L)
   expect_equal(sum(quadrature@slopes$drawWeights), 1, tolerance = 1e-14)
 
-  monte_carlo <- suppressWarnings(do.call(
-    ple.blp, c(common, list(integration = "monte-carlo", nDraws = 15L))
-  ))
+  set.seed(20260909)
+  monte_carlo <- fixture_fit(ple.blp, c(common, list(
+    integration = "monte-carlo", nDraws = 15L
+  )))
   expect_identical(monte_carlo@slopes$integration, "monte-carlo")
   expect_length(monte_carlo@slopes$consDraws, 15L)
   expect_equal(monte_carlo@slopes$drawWeights, rep(1 / 15, 15),
@@ -43,25 +23,15 @@ test_that("PriceLeadershipBLP uses the shared integration rules", {
 
 
 test_that("PriceLeadershipBLP uses shared Gauss-Hermite nodes for one demographic", {
-  shares <- c(.35, .25, .25, .15)
-  prices <- c(.93, .88, 1.10, 1.02)
-  common <- list(
-    prices = prices, shares = shares,
-    ownerPre = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    ownerPost = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    coalitionPre = 1:3, coalitionPost = 1:3,
-    insideSize = 1000,
-    slopes = list(
-      alphaMean = -5.767013, alpha = -5.767013, sigma = 0,
-      piDemog = .4, demogMean = .2,
-      demogCov = matrix(4, nrow = 1L, ncol = 1L),
-      sigmaNest = 1
-    )
-  )
+  common <- blp_market()
+  # Keep every price coefficient negative at the extreme quadrature nodes.
+  common$slopes <- c(common$slopes, list(piDemog = .2, demogMean = .2,
+                                        demogCov = matrix(4, 1L, 1L)))
+  common$slopes$sigma <- 0
   RNGkind("Mersenne-Twister", "Inversion", "Rejection")
   set.seed(20260907)
   before <- .Random.seed
-  fit <- suppressWarnings(do.call(ple.blp, common))
+  fit <- fixture_fit(ple.blp, common)
   after <- .Random.seed
 
   ## Deterministic Gauss-Hermite path consumes no RNG.
@@ -69,9 +39,7 @@ test_that("PriceLeadershipBLP uses shared Gauss-Hermite nodes for one demographi
   expect_identical(fit@slopes$nDemog, 1L)
   expect_identical(fit@slopes$integration, "gauss-hermite")
 
-  ## Public-slot identity for the one-demographic, sigma = 0 GH case:
-  ## demogDraws = demogMean + sqrt(demogCov) * consDraws. This pins the
-  ## shared-node behavior without touching antitrust internals.
+  # The demographic draw uses the same quadrature node as the consumer draw.
   expect_equal(fit@slopes$demogDraws,
                matrix(.2 + 2 * fit@slopes$consDraws, ncol = 1L),
                tolerance = 0)
@@ -79,28 +47,13 @@ test_that("PriceLeadershipBLP uses shared Gauss-Hermite nodes for one demographi
 
 
 test_that("PriceLeadershipBLP preserves canonical two-dimensional integration state", {
-  shares <- c(.35, .25, .25, .15)
-  prices <- c(.93, .88, 1.10, 1.02)
-  common <- list(
-    prices = prices, shares = shares,
-    ownerPre = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    ownerPost = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    coalitionPre = 1:3, coalitionPost = 1:3,
-    insideSize = 1000,
-    slopes = list(
-      alphaMean = -5.767013, alpha = -5.767013, sigma = .5,
-      nDemog = 1L, piDemog = .4, demogMean = .2,
-      demogCov = matrix(4, nrow = 1L, ncol = 1L),
-      sigmaNest = 1
-    )
-  )
-
+  common <- blp_market(demographic = TRUE)
   RNGkind("Mersenne-Twister", "Inversion", "Rejection")
   set.seed(20260910)
   before <- .Random.seed
-  fit <- suppressMessages(suppressWarnings(do.call(
-    ple.blp, c(common, list(integration = "gauss-hermite", nNodes = c(3L, 4L)))
-  )))
+  fit <- suppressMessages(fixture_fit(ple.blp, c(common, list(
+    integration = "gauss-hermite", nNodes = c(3L, 4L)
+  ))))
   after <- .Random.seed
 
   expect_identical(before, after)
@@ -116,8 +69,8 @@ test_that("PriceLeadershipBLP preserves canonical two-dimensional integration st
   expect_false(is.matrix(fit@slopes$consDraws))
   expect_equal(sum(fit@slopes$drawWeights), 1, tolerance = 1e-14)
   observed_state <- fit
-  observed_state@pricePre <- prices
-  expect_equal(unname(calcShares(observed_state, TRUE)), shares, tolerance = 1e-10)
+  observed_state@pricePre <- common$prices
+  expect_equal(unname(calcShares(observed_state, TRUE)), common$shares, tolerance = 1e-10)
   expect_true(all(is.finite(fit@pricePre)))
   expect_true(all(is.finite(fit@pricePost)))
   expect_true(all(is.finite(calcShares(fit, TRUE))))
@@ -149,7 +102,7 @@ test_that("PriceLeadershipBLP preserves canonical two-dimensional integration st
   reused_args$slopes <- fit@slopes
   set.seed(20260911)
   reuse_before <- .Random.seed
-  reused <- suppressMessages(suppressWarnings(do.call(ple.blp, reused_args)))
+  reused <- suppressMessages(fixture_fit(ple.blp, reused_args))
   reuse_after <- .Random.seed
   expect_identical(reuse_before, reuse_after)
   expect_identical(reused@slopes$integration, fit@slopes$integration)
@@ -168,29 +121,12 @@ test_that("PriceLeadershipBLP preserves canonical two-dimensional integration st
 
 
 test_that("PriceLeadershipBLP accepts two-dimensional supplied points and seeded Monte Carlo", {
-  shares <- c(.35, .25, .25, .15)
-  prices <- c(.93, .88, 1.10, 1.02)
-  common <- list(
-    prices = prices, shares = shares,
-    ownerPre = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    ownerPost = c("Bank1", "Bank2", "Bank3", "Fringe"),
-    coalitionPre = 1:3, coalitionPost = 1:3,
-    insideSize = 1000,
-    slopes = list(
-      alphaMean = -5.767013, alpha = -5.767013, sigma = .5,
-      nDemog = 1L, piDemog = .4, demogMean = .2,
-      demogCov = matrix(4, nrow = 1L, ncol = 1L),
-      sigmaNest = 1
-    )
-  )
+  common <- blp_market(demographic = TRUE)
   points <- matrix(c(-1, -1, -1, 1, 1, -1, 1, 1), ncol = 2L, byrow = TRUE)
   weights <- c(1, 2, 3, 4)
-  supplied <- suppressMessages(suppressWarnings(do.call(
-    ple.blp, c(common, list(
-      integration = "provided", integrationPoints = points,
-      integrationWeights = weights
-    ))
-  )))
+  supplied <- suppressMessages(fixture_fit(ple.blp, c(common, list(
+    integration = "provided", integrationPoints = points, integrationWeights = weights
+  ))))
 
   expect_identical(supplied@slopes$integration, "provided")
   expect_equal(supplied@slopes$integrationPoints, points, tolerance = 0)
@@ -200,14 +136,11 @@ test_that("PriceLeadershipBLP accepts two-dimensional supplied points and seeded
   expect_null(supplied@slopes$nNodes)
   expect_identical(supplied@nDraws, 4)
 
+  mc_args <- c(common, list(integration = "monte-carlo", nDraws = 7L))
   set.seed(20260910)
-  mc1 <- suppressMessages(suppressWarnings(do.call(
-    ple.blp, c(common, list(integration = "monte-carlo", nDraws = 7L))
-  )))
+  mc1 <- suppressMessages(fixture_fit(ple.blp, mc_args))
   set.seed(20260910)
-  mc2 <- suppressMessages(suppressWarnings(do.call(
-    ple.blp, c(common, list(integration = "monte-carlo", nDraws = 7L))
-  )))
+  mc2 <- suppressMessages(fixture_fit(ple.blp, mc_args))
   expect_identical(mc1@slopes$integration, "monte-carlo")
   expect_identical(mc1@slopes$nDraws, 7L)
   expect_true(is.matrix(mc1@slopes$integrationPoints))
@@ -227,16 +160,16 @@ test_that("a dominated stationary BLP punishment cannot certify coordination", {
     w <- exp(quality + a * prices)
     w / (1 + sum(w))
   }, numeric(3)) %*% weights)
-  expect_error(ple.blp(p, share(p), ownerPre = LETTERS[1:3],
+  expect_error(with_same_owners(ple.blp(p, share(p), ownerPre = LETTERS[1:3],
     coalitionPre = 1:2, timingParam = .4,
     slopes = list(alpha = -10.5, sigma = 9.5, meanval = quality),
-    integration = "provided", consDraws = c(-1, 1), integrationWeights = weights),
+    integration = "provided", consDraws = c(-1, 1), integrationWeights = weights)),
     "dominated by a feasible portfolio deviation")
 })
 
 test_that("a valid margin-free BLP fit retains its zero assumption on recalibration", {
   f <- fixture_ple_blp()
-  expect_true(methods::validObject(f))
+  expect_true(with_same_owners(methods::validObject(f)))
   refit <- calcSlopes(f)
   expect_match(calcPriceLeadershipParams(refit)$markupSourcePre, "assumed zero")
   expect_equal(refit@supermarkupPre, 0)

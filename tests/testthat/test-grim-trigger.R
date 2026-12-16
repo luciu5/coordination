@@ -67,21 +67,12 @@ test_that("firm-level Grim Trigger IC matches the deviation threshold in both ow
   }
 })
 
-test_that("Coord/Defect/Punish satisfy pi_Coord >= pi_Punish (coordination weakly dominates static Bertrand)", {
+test_that("one-period profits increase from punishment to coordination to optimal deviation", {
   fit <- fixture_bertrand()
   gt <- calcProducerSurplusGrimTrigger(
     fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), preMerger = TRUE
   )
   expect_true(all(gt$Coord >= gt$Punish - 1e-8))
-})
-
-test_that("Defect profits are at least as large as Coord profits in the deviation period", {
-  ## By construction, one-period optimal deviation cannot do worse than
-  ## continuing to coordinate.
-  fit <- fixture_bertrand()
-  gt <- calcProducerSurplusGrimTrigger(
-    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), preMerger = TRUE
-  )
   expect_true(all(gt$Defect >= gt$Coord - 1e-8))
 })
 
@@ -187,10 +178,10 @@ test_that("historical coalition recalibration gives both workflows the pooled po
 })
 
 test_that("BLP Grim Trigger cannot certify the known dominated portfolio response", {
-  f <- antitrust::specify("blp", "bertrand", prices = c(.125, .18, .18),
+  f <- with_same_owners(antitrust::specify("blp", "bertrand", prices = c(.125, .18, .18),
     ownerPre = LETTERS[1:3], parameters = list(alphaMean = -10.5, sigma = 9.5,
     meanval = c(2, -2, -2)), insideSize = 1, integration = "provided",
-    consDraws = c(-1, 1), integrationWeights = c(.8, .2))@model
+    consDraws = c(-1, 1), integrationWeights = c(.8, .2))@model)
   expect_error(calcProducerSurplusGrimTrigger(f, 1:2, rep(.5, 3)), "does not support BLP")
 })
 

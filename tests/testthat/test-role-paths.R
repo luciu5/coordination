@@ -1,15 +1,3 @@
-.role_path_fixture <- function(game, demand = "logit") {
-  common <- list(prices = c(10, 11, 12, 13), shares = c(.20, .18, .16, .14),
-                 ownerPre = c("A", "B", "C", "D"), demand = demand,
-                 insideSize = 100)
-  if (demand == "logit") common$alpha <- 1.7 else common$gamma <- 2.5
-  if (game == "stackelberg") {
-    do.call(stackelberg, c(common, list(leadersPre = "A")))
-  } else {
-    do.call(core_fringe, c(common, list(corePre = "A")))
-  }
-}
-
 test_that("native chains retain roles, costs, taxes and exits on resumption", {
   for (game in c("stackelberg", "core_fringe")) for (demand in c("logit", "ces")) {
     fit <- .role_path_fixture(game, demand)

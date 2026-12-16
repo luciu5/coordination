@@ -1,3 +1,32 @@
+test_that("eligible Stackelberg constructors verify both equilibria by default", {
+  for (d in c("logit", "ces")) for (k in c("bertrand", "cournot")) {
+    args <- list(prices = c(10, 11, 12, 13), shares = c(.2, .18, .16, .14),
+                 ownerPre = c("A", "A", "B", "C"), demand = d, conduct = k,
+                 leadersPre = "A", mcDelta = c(0, 0, -.05, 0))
+    if (d == "logit") args$alpha <- 1.7 else args$gamma <- 2.5
+    fit <- do.call(stackelberg, args)
+    implicit <- fit@diagnostics$implicit
+    expect_identical(c(implicit$statusPre, implicit$statusPost), rep("converged", 2),
+                     info = paste(d, k))
+    expect_equal(unname(implicit$pre), unname(fit@pricePre), tolerance = 1e-6)
+    expect_equal(unname(implicit$post), unname(fit@pricePost), tolerance = 1e-6)
+  }
+})
+
+test_that("full verification isolates a postmerger follower response discrepancy", {
+  fit <- stackelberg(c(10, 11, 12), c(.2, .18, .16), ownerPre = LETTERS[1:3],
+                     leadersPre = "A", alpha = 1.7, control.equ = list(implicitCheck = FALSE))
+  original <- stackelberg_response
+  local_mocked_bindings(stackelberg_response = function(object, preMerger, method) {
+    delta <- if (!preMerger && method == "implicit") .01 else 0
+    original(object, preMerger, method) + delta
+  }, .package = "coordination")
+
+  checks <- checkEquilibrium(fit, "full")
+  expect_identical(checks$status[checks$check == "follower_response"], c("pass", "fail"))
+  expect_identical(checks$status[checks$check == "implicit_prices"], c("pass", "pass"))
+})
+
 test_that("full verification re-solves prices even when construction skipped the check", {
   for (d in c("logit", "ces")) for (k in c("bertrand", "cournot")) {
     args <- list(prices = c(10, 11, 12, 13), shares = c(.20, .18, .16, .14),

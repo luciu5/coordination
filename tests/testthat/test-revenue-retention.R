@@ -1,39 +1,3 @@
-retention_test_quantities <- function(object, prices) {
-  if (methods::is(object, "CES")) {
-    g <- object@slopes$gamma
-    z <- object@slopes$meanval * prices^(1 - g)
-    object@mktSize * z / (object@priceOutside^(1 - g) + sum(z)) / prices
-  } else {
-    u <- object@slopes$meanval + object@slopes$alpha * (prices - object@priceOutside)
-    object@mktSize * exp(u) / (1 + sum(exp(u)))
-  }
-}
-
-retention_test_prices <- function(object, quantities) {
-  if (methods::is(object, "CES")) {
-    g <- object@slopes$gamma; A <- object@slopes$meanval
-    v <- (object@mktSize * A / quantities)^(1 / g)
-    H <- sum(A * v^(1 - g)); outside <- object@priceOutside^(1 - g)
-    f <- function(z) z^(g - 1) * (z - H) - outside
-    hi <- max(2 * H, 1)
-    while (f(hi) < 0) hi <- 2 * hi
-    v / stats::uniroot(f, c(H, hi), tol = 1e-12)$root
-  } else {
-    object@priceOutside +
-      (log(quantities / (object@mktSize - sum(quantities))) - object@slopes$meanval) / object@slopes$alpha
-  }
-}
-
-retention_test_fixture <- function(game, demand, conduct, retention = rep(1, 4), ...) {
-  args <- list(prices = c(10, 12, 11, 9), shares = c(.20, .15, .18, .12),
-    ownerPre = c("A", "A", "B", "B"), demand = demand, conduct = conduct,
-    insideSize = 1, revenueRetentionPre = retention,
-    control.equ = list(implicitCheck = FALSE))
-  args[[if (demand == "logit") "alpha" else "gamma"]] <- if (demand == "logit") 2 else 3
-  args[[if (game == "stackelberg") "leadersPre" else "corePre"]] <- "A"
-  do.call(if (game == "stackelberg") stackelberg else core_fringe, c(args, list(...)))
-}
-
 test_that("mixed retention satisfies independent portfolio profit conditions", {
   for (game in c("stackelberg", "core")) for (demand in c("logit", "ces")) {
     for (conduct in c("bertrand", "cournot")) {

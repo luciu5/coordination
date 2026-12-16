@@ -1,16 +1,3 @@
-.promoted_fixture <- function(game, demand, conduct, exit, verify = FALSE) {
-  args <- list(prices = c(10, 12, 11, 9), shares = c(.20, .15, .18, .12),
-               ownerPre = c("A", "A", "B", "C"), demand = demand,
-               conduct = conduct, insideSize = 100,
-               control.equ = list(implicitCheck = verify))
-  if (demand == "logit") args$alpha <- 2 else args$gamma <- 3
-  if (game == "stackelberg") args$leadersPre <- "A" else args$corePre <- "A"
-  fit <- do.call(game, args)
-  proposal <- antitrust::add_step(antitrust::counterfactual(exit = exit),
-                                  ownership = c(Prod4 = "A"))
-  antitrust::simulate(fit, proposal, revenueRetentionPost = c(1, .6, .8, 1))
-}
-
 test_that("retained-profit equations use the surviving baseline after an exit", {
   for (game in c("stackelberg", "core_fringe")) for (d in c("logit", "ces")) {
     for (k in c("bertrand", "cournot")) {

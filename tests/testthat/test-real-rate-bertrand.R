@@ -44,7 +44,8 @@ test_that("positive input Logit Bertrand reports a signed-root obstruction", {
       shares = c(.20, .15, .10, .08),
       ownerPre = c("A", "A", "B", "C"),
       conduct = "bertrand", output = FALSE, alpha = 1,
-      insideSize = 100, control.equ = list(implicitCheck = FALSE))
+      # The signed root is outside the positive domain. Limit retries there.
+      insideSize = 100, control.equ = list(implicitCheck = FALSE, maxit = 20L))
     args[[if (game == "core_fringe") "corePre" else "leadersPre"]] <- "A"
     constructor <- if (game == "core_fringe") core_fringe else stackelberg
     simulate_game <- if (game == "core_fringe")
