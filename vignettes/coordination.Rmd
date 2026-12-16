@@ -7,6 +7,10 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+```
+
 A buys B. The merger can raise A's prices and make a pricing agreement
 between **C and D** sustainable, even though neither rival changes hands.
 We use one `antitrust` simulation to examine both effects.
@@ -47,7 +51,7 @@ round(100 * antitrust::calcPriceDelta(result), 2)
 ```
 
 Prices of A's and B's products rise by about 8%. C and D raise theirs by
-less than 1%. The [role comparison](role-games.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd))
+less than 1%. The [role comparison](role-games.html)
 shows how these responses depend on who moves first.
 
 ## Ask what sustains a higher price
@@ -64,7 +68,7 @@ The difference between the two sides is **slack**. Every participant
 needs nonnegative slack. At zero the constraint **binds**.
 
 Suppose C and D price products 3 and 4 jointly. Under
-[Grim Trigger](grim-trigger.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd)),
+[Grim Trigger](grim-trigger.html),
 a deviation brings back Bertrand pricing forever. Each rival owns one
 product and earns more from deviation than punishment, so its minimum
 discount factor is $(D-C)/(D-P)$. We choose .37 to illustrate the switch.
@@ -86,7 +90,7 @@ from undercutting today, but it also loses more each future period under
 punishment. The latter effect dominates. The agreement becomes sustainable
 at .37 as the threshold falls from .396 to .342.
 
-[Price leadership](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd))
+[Price leadership](price-leadership.html)
 asks how far a leader will move prices while keeping every participant
 willing to cooperate. Sellers add a common markup to Bertrand prices.
 Coordinating buyers subtract it in input markets.

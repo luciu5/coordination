@@ -1,6 +1,9 @@
 ---
 title: "Noncooperative roles: leaders, followers and a fringe"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
 vignette: >
   %\VignetteIndexEntry{Noncooperative roles: leaders, followers and a fringe}
   %\VignetteEngine{knitr::rmarkdown}
@@ -77,6 +80,10 @@ coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
 C and D keep their prices at 11 and 9 and sell more in this example with unchanged marginal costs.
 Each fringe firm treats the market demand index as fixed when pricing. Compare changes with each model's own
 calibrated baseline.
+
+Use the model-specific helpers above to set postmerger roles directly.
+Use `antitrust::simulate()` to apply the same merger across games or to
+build a sequence of changes.
 
 ```{r role-residual-check, include=FALSE}
 stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
@@ -163,7 +170,7 @@ saving applies to that product after the merger has already changed prices.
 ```{r leader-path}
 proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 path <- antitrust::simulate(leader_fit, proposal)
-antitrust::summary(path)
+summary(path)
 antitrust::calcPrices(path)
 ```
 
@@ -259,5 +266,5 @@ For tariffs, see the help on revenue retention and effective costs in
 `?core_fringe`.
 
 See `?coordination::stackelberg`, `?core_fringe`, the
-[PLE identification guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)), and the
+[PLE identification guide](price-leadership.html), and the
 [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md).

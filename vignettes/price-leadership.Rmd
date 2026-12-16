@@ -1,6 +1,9 @@
 ---
 title: "Price leadership: prices, timing and identification"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
 vignette: >
   %\VignetteIndexEntry{Price leadership: prices, timing and identification}
   %\VignetteEngine{knitr::rmarkdown}
@@ -211,3 +214,7 @@ The solver checks first-order residuals and searches for profitable moves
 at markup scales implied by the integration draws. A detected improvement
 invalidates the candidate and stops the fit. A finite search cannot certify
 a global optimum for an arbitrary heterogeneous portfolio.
+
+See `?ple` for calibration and `?ple_equilibrium` for known parameters.
+For an agreement enforced by the threat of future punishment, see
+[Grim Trigger](grim-trigger.html).

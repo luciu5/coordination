@@ -6,7 +6,6 @@
   equations and carry forward the previous step's equilibrium diagnostics.
 - Role games share numerical solvers and demand calculations. Price leadership
   reuses Bertrand punishment profits within each supermarkup search.
-
 - Discover model capabilities with `coordination::supportedModels()` and check
   role games, paths, price leadership and Grim Trigger with `checkEquilibrium()`.
 - The known-primitives solution and complete Grim Trigger table retain

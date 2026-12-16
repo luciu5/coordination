@@ -162,4 +162,4 @@ is an economic finding even when every price calculation converged.
 See `?calcProducerSurplusGrimTrigger` for the full method. The price
 leadership guide covers a separate calibration question, and the model
 reference discusses repeated-game assumptions in more detail.
-[Price leadership guide](price-leadership.html) ([source](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd)) · [Model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
+[Price leadership guide](price-leadership.html) · [Model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
