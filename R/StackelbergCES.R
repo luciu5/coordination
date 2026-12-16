@@ -1,5 +1,6 @@
-#' @rdname StackelbergLogit
-#' @exportClass StackelbergCES
+#' @include Stackelberg.R
+NULL
+
 # Noncooperative Stackelberg games with CES demand.
 #
 # This file contains the CES specialization of the common Stackelberg API.
@@ -7,94 +8,13 @@
 # expenditure normalization.  In particular, no Logit quantity-share formula
 # is reused for CES calibration or strategic derivatives.
 
-setClass(
-  Class = "StackelbergCES",
-  contains = "CES",
-  representation = representation(
-    conduct = "character",
-    leadersPre = "character",
-    leadersPost = "character",
-    firmOwnerPre = "character",
-    firmOwnerPost = "character",
-    diagnostics = "list",
-    gammaFixed = "numeric"
-  ),
-  prototype = prototype(
-    conduct = "bertrand",
-    leadersPre = character(),
-    leadersPost = character(),
-    firmOwnerPre = character(),
-    firmOwnerPost = character(),
-    diagnostics = list(),
-    gammaFixed = NA_real_
-  ),
-  validity = function(object) {
-    n <- length(object@shares)
-    if (length(object@conduct) != 1L || !object@conduct %in% c("bertrand", "cournot")) {
-      return("'conduct' must be 'bertrand' or 'cournot'")
-    }
-    if (!isTRUE(object@output)) return("StackelbergCES currently supports output markets only")
-    if (length(object@firmOwnerPre) != n || length(object@firmOwnerPost) != n) {
-      return("'firmOwnerPre' and 'firmOwnerPost' must have one ID per product")
-    }
-    if (anyNA(object@firmOwnerPre) || anyNA(object@firmOwnerPost) ||
-        any(!nzchar(object@firmOwnerPre)) || any(!nzchar(object@firmOwnerPost))) {
-      return("firm ownership IDs must be non-missing and non-empty")
-    }
-    if (any(!object@leadersPre %in% unique(object@firmOwnerPre)) ||
-        any(!object@leadersPost %in% unique(object@firmOwnerPost))) {
-      return("leader IDs must occur in the corresponding firm ownership vector")
-    }
-    if (length(object@gammaFixed) != 1L ||
-        (!is.na(object@gammaFixed) &&
-         (!is.finite(object@gammaFixed) || object@gammaFixed <= 1))) {
-      return("'gammaFixed' must be greater than one or NA before calibration")
-    }
-    if (length(object@priceOutside) != 1L || !is.finite(object@priceOutside) ||
-        object@priceOutside <= 0) return("priceOutside must be positive for StackelbergCES")
-    TRUE
-  }
-)
-
-.ces_gamma <- function(object) {
-  g <- object@slopes$gamma
-  if (length(g) != 1L || !is.finite(g) || g <= 1) stop("StackelbergCES elasticity is unavailable")
-  as.numeric(g)
-}
-
 .ces_active_state <- function(object, preMerger = TRUE, subset = NULL) {
   subset <- .sk_active(object, preMerger, subset)
   st <- .sk_state(object, preMerger, subset)
   list(subset = subset, owner = st$owner, leaders = st$leaders,
-       prices = st$prices, costs = st$costs, roles = st$roles,
+       prices = st$prices, costs = st$costs,
        gamma = .ces_gamma(object), E = as.numeric(object@mktSize),
        p0 = as.numeric(object@priceOutside))
-}
-
-# Demand evaluated from prices, returning revenue shares, quantity shares,
-# quantities, and the outside revenue share.  Inactive products are omitted
-# from the demand system while retaining their original vector positions.
-.ces_demand_from_prices <- function(object, prices, subset) {
-  n <- length(object@shares)
-  g <- .ces_gamma(object); h <- g - 1
-  p <- as.numeric(prices)
-  if (length(p) != n || any(!is.finite(p[subset])) || any(p[subset] <= 0)) {
-    stop("CES prices must be finite and positive on active products")
-  }
-  A <- as.numeric(object@slopes$meanval)
-  if (length(A) != n || any(!is.finite(A[subset])) || any(A[subset] <= 0)) {
-    stop("CES mean values are unavailable on active products")
-  }
-  z <- A[subset] * p[subset]^(-h)
-  outz <- object@priceOutside^(-h)
-  den <- outz + sum(z)
-  r <- rep(0, n); r[subset] <- z / den
-  r0 <- outz / den
-  q <- rep(0, n); q[subset] <- object@mktSize * r[subset] / p[subset]
-  sden <- r0 / object@priceOutside + sum(r[subset] / p[subset])
-  s <- rep(0, n); s[subset] <- (r[subset] / p[subset]) / sden
-  list(prices = p, revenue = r, quantityShare = s, quantities = q, r0 = r0,
-       quantityOutside = (r0 / object@priceOutside) / sden)
 }
 
 .ces_demand_from_quantities <- function(object, quantities, subset) {
@@ -143,45 +63,36 @@ setClass(
        w = exp(logw))
 }
 
-.ces_multipliers <- function(r, owner, leaders, gamma, conduct, subset) {
+.ces_multipliers <- function(r, owner, leaders, gamma, conduct, subset,
+                             groups = .coord_firms(owner, subset)) {
   if (!any(subset)) stop("CES requires at least one active product")
-  rr <- r[subset]
-  own <- owner[subset]
-  firms <- unique(own)
-  R <- vapply(firms, function(f) sum(rr[own == f]), numeric(1)); names(R) <- firms
+  R <- .coord_totals(r, groups)
+  leader <- groups$firms %in% leaders
   h <- gamma - 1
-  r0 <- 1 - sum(rr)
+  r0 <- 1 - sum(r[subset])
   if (!is.finite(r0) || r0 <= 0) stop("CES requires a positive outside revenue share")
   H <- 1 + h * r0
-  mult <- rep(NA_real_, length(owner)); names(mult) <- names(owner)
+  mult <- rep(NA_real_, length(owner))
+  names(mult) <- names(owner)
   if (conduct == "bertrand") {
-    af <- setNames(numeric(length(R)), firms)
-    for (f in firms) {
-      y <- R[f]
-      af[f] <- h * y / (1 - y + h * (1 - y + y^2))
-    }
-    ff <- setdiff(firms, leaders)
-    B <- if (length(ff)) sum(R[ff] * af[ff]) else 0
+    af <- h * R / (1 - R + h * (1 - R + R^2))
+    B <- sum(R[!leader] * af[!leader])
     if (!is.finite(B) || B >= 1) stop("invalid CES follower-sector response multiplier")
     phi <- 1 / (1 - B)
-    for (f in ff) mult[subset & owner == f] <- 1 / (1 + h * (1 - R[f]))
-    for (f in intersect(leaders, firms)) mult[subset & owner == f] <-
-      1 / (gamma - h * phi * R[f])
+    margins <- 1 / (1 + h * (1 - R))
+    margins[leader] <- 1 / (gamma - h * phi * R[leader])
+    mult[subset] <- margins[groups$index]
     list(margins = mult, R = R, r0 = r0, H = H, a = af, B = B, phi = phi)
   } else {
+    # Cournot margins depend on the outside expenditure share and the
+    # aggregate quantity response of all follower firms.
     b <- h / (gamma * H)
-    af <- setNames(numeric(length(R)), firms)
-    for (f in firms) {
-      y <- R[f]
-      af[f] <- h * (H - 2 * y + gamma * h * r0 * y / H) /
-        (H * (H + (gamma - 2) * y))
-    }
-    ff <- setdiff(firms, leaders)
-    C <- if (length(ff)) sum(R[ff] * af[ff]) else 0
+    af <- h * (H - 2 * R + gamma * h * r0 * R / H) / (H * (H + (gamma - 2) * R))
+    C <- sum(R[!leader] * af[!leader])
     if (!is.finite(1 + C) || 1 + C <= 0) stop("invalid CES follower-sector quantity response multiplier")
-    for (f in ff) mult[subset & owner == f] <- 1 / gamma + b * R[f]
-    for (f in intersect(leaders, firms)) mult[subset & owner == f] <-
-      1 / gamma + b * R[f] / (1 + C)
+    margins <- 1 / gamma + b * R
+    margins[leader] <- 1 / gamma + b * R[leader] / (1 + C)
+    mult[subset] <- margins[groups$index]
     list(margins = mult, R = R, r0 = r0, H = H, b = b, a = af, C = C)
   }
 }
@@ -291,101 +202,6 @@ stackelberg_ces_multipliers <- function(r, owner, leaders, gamma, conduct,
   )
 }
 
-.stackelberg_ces_constructor <- function(prices, shares, margins, ownerPre,
-                                         ownerPost, leadersPre, leadersPost,
-                                         conduct, output, insideSize, normIndex,
-                                         priceOutside, mcDelta, subset,
-                                         priceStart, labels, weights, alpha,
-                                         gamma, control.slopes, control.equ,
-                                         ownerPostWasMissing = FALSE,
-                                         revenueRetentionPre = rep(1, length(prices)),
-                                         revenueRetentionPost = revenueRetentionPre) {
-  .sk_stop_matrix(control.slopes, "control.slopes")
-  .sk_stop_matrix(control.equ, "control.equ")
-  if (!isTRUE(output)) stop("StackelbergCES currently supports output markets only")
-  if (!is.null(alpha)) stop("'alpha' is only supported for demand='logit'; supply 'gamma' for CES")
-  n <- length(prices)
-  prices <- as.numeric(prices); shares <- as.numeric(shares); margins <- as.numeric(margins)
-  if (length(prices) != n || length(shares) != n || length(margins) != n) {
-    stop("prices, shares, and margins must have the same length")
-  }
-  if (any(!is.finite(prices)) || any(prices <= 0)) stop("prices must be finite and positive")
-  if (any(!is.finite(shares)) || any(shares <= 0) || sum(shares) >= 1) {
-    stop("CES shares must be positive unconditional revenue shares summing to less than one")
-  }
-  if (length(normIndex) != 1L || !is.na(normIndex)) stop("Stackelberg CES requires normIndex=NA and an explicit outside good")
-  if (length(priceOutside) != 1L || !is.finite(priceOutside) || priceOutside <= 0) stop("Stackelberg CES requires a positive priceOutside")
-  if (!is.finite(insideSize) || length(insideSize) != 1L || insideSize <= 0) stop("insideSize must be positive")
-  ownerPre <- .sk_ids(ownerPre, "ownerPre", n); ownerPost <- .sk_ids(ownerPost, "ownerPost", n)
-  leadersPre <- .sk_ids(leadersPre, "leadersPre")
-  if (any(!leadersPre %in% unique(ownerPre))) stop("leadersPre contains an unknown firm ID")
-  if (is.null(leadersPost)) {
-    if (ownerPostWasMissing || identical(ownerPost, ownerPre)) leadersPost <- leadersPre
-    else stop("leadersPost must be supplied when ownerPost changes the ownership partition")
-  } else leadersPost <- .sk_ids(leadersPost, "leadersPost")
-  if (any(!leadersPost %in% unique(ownerPost))) stop("leadersPost contains an unknown firm ID")
-  if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) stop("subset must be a logical vector with at least one TRUE and no NA values")
-  mcDelta <- as.numeric(mcDelta)
-  if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
-  priceStart <- as.numeric(priceStart)
-  if (length(priceStart) != n || any(!is.finite(priceStart)) || any(priceStart <= 0)) stop("priceStart must be finite and positive")
-  labels <- as.character(labels); if (length(labels) != n) stop("labels must have one value per product")
-  weights <- as.numeric(weights)
-  if (length(weights) != n || any(!is.finite(weights)) || any(weights < 0)) stop("weights must be finite and non-negative")
-  if (!is.null(gamma) && (length(gamma) != 1L || !is.finite(gamma) || gamma <= 1)) stop("'gamma' must be a finite elasticity greater than one")
-  h0 <- .ces_multipliers(shares, ownerPre, leadersPre,
-                         if (is.null(gamma)) 2 else as.numeric(gamma), conduct,
-                         rep(TRUE, n))$margins
-  impliedPlaceholder <- h0
-  allMissing <- all(is.na(margins))
-  if (allMissing && is.null(gamma)) stop("all margins are missing; supply a positive fixed 'gamma'")
-  parentMargins <- margins
-  if (allMissing) parentMargins <- impliedPlaceholder
-  result <- suppressWarnings(new("StackelbergCES",
-    prices = prices, shares = shares, margins = parentMargins,
-    diversion = matrix(NA_real_, n, n), normIndex = NA_real_,
-    ownerPre = .sk_owner_matrix(ownerPre), ownerPost = .sk_owner_matrix(ownerPost),
-    insideSize = insideSize, output = TRUE, mcDelta = mcDelta,
-    subset = subset, weights = weights, priceOutside = priceOutside,
-    priceStart = priceStart, shareInside = sum(shares),
-    mktSize = insideSize / sum(shares),
-    labels = labels, conduct = conduct, leadersPre = leadersPre,
-    leadersPost = leadersPost, firmOwnerPre = ownerPre,
-    firmOwnerPost = ownerPost, diagnostics = list(observedMargins = margins),
-    gammaFixed = if (is.null(gamma)) NA_real_ else as.numeric(gamma)
-  ))
-  if (length(control.slopes)) result@control.slopes <- control.slopes
-  if (length(control.equ)) result@control.equ <- control.equ
-  result@diagnostics$parentMargins <- parentMargins
-  result@diagnostics$marginProvenance <- if (allMissing) "fixed_gamma_placeholder" else "observed"
-  result <- antitrust::setRetention(result, revenueRetentionPre, revenueRetentionPost)
-  result <- calcSlopes(result)
-  pred <- result@diagnostics$impliedMargins
-  result@mcPre <- prices * (1 - pred)
-  if (any(!is.finite(result@mcPre)) || any(result@mcPre <= 0)) stop("baseline CES marginal costs must be finite and positive")
-  result@mcPost <- result@mcPre * (1 + mcDelta)
-  if (any(!is.finite(result@mcPost[subset]) | result@mcPost[subset] <= 0)) {
-    stop("CES post marginal costs must be finite and positive on active products")
-  }
-  result@pricePre <- calcPrices(result, TRUE, subset = rep(TRUE, n))
-  result@pricePost <- calcPrices(result, FALSE, subset = subset)
-  tmp <- result; tmp@priceStart <- pmax(prices * 1.17 + 0.031, .Machine$double.eps^0.25)
-  pchk <- try(calcPrices(tmp, TRUE, subset = rep(TRUE, n)), silent = TRUE)
-  baselineErr <- if (inherits(pchk, "try-error")) Inf else max(abs(pchk - prices))
-  baselineRel <- if (inherits(pchk, "try-error")) Inf else max(abs(pchk / prices - 1))
-  if (!is.finite(baselineRel) || baselineRel > 2e-7) {
-    stop("Stackelberg CES baseline reproduction exceeds tolerance")
-  }
-  result@diagnostics$baselineReproduction <- baselineErr
-  result@diagnostics$baselineReproductionRelative <- baselineRel
-  result@diagnostics$baselineReproductionPrices <- if (inherits(pchk, "try-error")) rep(NA_real_, n) else pchk
-  result@diagnostics$solverStatus <- list(pre = "converged", post = "converged")
-  result@diagnostics$residualsPre <- stackelberg_residuals(result, TRUE)
-  result@diagnostics$residualsPost <- stackelberg_residuals(result, FALSE)
-  result <- .sk_implicit_diagnostic(result, TRUE)
-  .sk_implicit_diagnostic(result, FALSE)
-}
-
 #' @rdname StackelbergLogit
 setMethod("calcSlopes", "StackelbergCES", function(object, ...) {
   if (.coord_mixed_retention(object, TRUE)) return(.coord_retained_slopes(object))
@@ -432,177 +248,29 @@ setMethod("calcMargins", "StackelbergCES", function(object, preMerger = TRUE, le
   names(out) <- object@labels; out
 })
 
-.ces_price_root <- function(object, preMerger, subset, start = NULL, ...) {
-  st <- .ces_active_state(object, preMerger, subset)
-  n <- length(object@shares); p0 <- st$prices
-  if (is.null(start)) {
-    start <- if (preMerger) object@priceStart else object@prices
-    if (length(start) != n || any(!is.finite(start[subset])) || any(start[subset] <= 0)) start <- object@prices
-  }
-  start <- as.numeric(start)[subset]; costs <- st$costs[subset]
-  if (length(start) != sum(subset) || any(!is.finite(start)) || any(start <= 0)) start <- object@prices[subset]
-  target <- function(p) {
-    pp <- rep(NA_real_, n); pp[subset] <- p
-    d <- .ces_demand_from_prices(object, pp, subset)
-    mm <- .ces_multipliers(d$revenue, st$owner, st$leaders, st$gamma, object@conduct, subset)$margins[subset]
-    costs / pmax(1 - mm, 1e-12)
-  }
-  foc <- function(z) {
-    p <- exp(z); tg <- try(target(p), silent = TRUE)
-    if (inherits(tg, "try-error") || any(!is.finite(tg)) || any(tg <= 0)) return(rep(1e6, length(p)))
-    log(p / tg)
-  }
-  ctl <- object@control.equ; maxit <- as.integer(ctl$maxit %||% 500L)
-  if (!is.finite(maxit) || maxit < 20) maxit <- 500L
-  tol <- as.numeric(ctl$tol %||% 1e-11); if (!is.finite(tol) || tol <= 0) tol <- 1e-11
-  sol <- try(nleqslv::nleqslv(log(start), foc, method = "Broyden",
-                              control = list(ftol = tol, xtol = tol, maxit = maxit)), silent = TRUE)
-  z <- if (!inherits(sol, "try-error") && is.finite(sol$termcd) && sol$termcd <= 2) sol$x else NULL
-  if (is.null(z)) {
-    bb <- try(BB::BBsolve(log(start), foc, quiet = TRUE, control = ctl), silent = TRUE)
-    if (!inherits(bb, "try-error") && is.finite(bb$convergence) && bb$convergence == 0) z <- bb$par
-  }
-  if (is.null(z) || any(!is.finite(z))) stop("Stackelberg CES price equilibrium solver failed")
-  for (it in seq_len(10L)) {
-    rr <- foc(z); if (all(is.finite(rr)) && max(abs(rr)) <= 1e-12) break
-    JJ <- try(numDeriv::jacobian(foc, z), silent = TRUE)
-    dz <- if (!inherits(JJ, "try-error")) try(solve(JJ, -rr), silent = TRUE) else structure("bad", class = "try-error")
-    if (inherits(dz, "try-error") || any(!is.finite(dz))) break
-    old <- sum(rr^2); step <- 1
-    repeat {
-      zn <- z + step * dz; rn <- foc(zn)
-      if (all(is.finite(rn)) && sum(rn^2) <= old) { z <- zn; break }
-      step <- step / 2; if (step < 1 / 128) break
-    }
-  }
-  ans <- exp(z); rr <- foc(z)
-  if (any(!is.finite(ans)) || max(abs(rr), na.rm = TRUE) > 2e-9) stop("Stackelberg CES price equilibrium residual exceeds tolerance")
-  ans
-}
-
-#' @rdname StackelbergLogit
-setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
-                                                       isMax = FALSE, subset,
-                                                       method = c("analytic", "implicit"), ...) {
-  subset <- .sk_active(object, preMerger, subset); method <- match.arg(method)
-  if (.coord_mixed_retention(object, preMerger, subset)) {
-    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
-    names(out) <- object@labels; return(out)
-  }
-  p <- if (method == "implicit") .ces_implicit_price_root(object, preMerger, subset) else
-    .ces_price_root(object, preMerger, subset, ...)
-  out <- rep(NA_real_, length(object@shares)); out[subset] <- p
-  names(out) <- object@labels; out
-})
-
-# Solve the leader equations after fully solving the follower Nash game at
-# each proposed leader action.  This route deliberately uses the raw-profit
-# Jacobian response, so it is an independent diagnostic of the closed-form
-# joint price equations used by the analytic route.
-.ces_implicit_price_root <- function(object, preMerger, subset) {
-  st <- .ces_active_state(object, preMerger, subset); n <- length(object@shares)
-  active <- which(subset); li <- active[st$owner[active] %in% st$leaders]
-  fi <- active[!(st$owner[active] %in% st$leaders)]
-  if (!length(li) || !length(fi)) return(.ces_price_root(object, preMerger, subset))
+# Raw CES profit derivatives use the demand Jacobian or inverse demand.
+.ces_raw_foc <- function(object, action, preMerger = TRUE, subset = NULL,
+                         st = .ces_active_state(object, preMerger, subset),
+                         retention = .coord_retention(object, preMerger),
+                         groups = .coord_firms(st$owner, st$subset)) {
+  ix <- groups$active
+  a <- rep(NA_real_, length(st$owner))
+  a[ix] <- action
   if (object@conduct == "bertrand") {
-    start <- if (preMerger) object@priceStart else object@pricePost
-    if (length(start) != n || any(!is.finite(start[li])) || any(start[li] <= 0)) start <- object@prices
-    start <- start[li]
-  } else {
-    dd <- .ces_demand_from_prices(object, if (preMerger) object@prices else st$prices, subset)
-    start <- dd$quantities[li]
+    d <- .ces_demand_from_prices(object, a, st$subset)
+    mu <- d$prices - st$costs
+    profits <- .coord_totals(retention * mu * d$quantities, groups)
+    # dq_i/dp_j = q_i ((gamma-1) r_j - gamma 1[i=j]) / p_j
+    own <- retention[ix] * d$quantities[ix]
+    diversion <- (st$gamma - 1) * d$revenue[ix] * profits[groups$index]
+    return(as.numeric(own + (diversion - st$gamma * own * mu[ix]) / a[ix]))
   }
-  candidate <- function(a) {
-    ff <- try(.ces_stackelberg_followers(object, a, preMerger = preMerger,
-                                         subset = subset), silent = TRUE)
-    if (inherits(ff, "try-error")) return(list(eq = rep(1e6, length(li)), p = rep(NA_real_, n), q = rep(NA_real_, n)))
-    tmp <- object
-    if (preMerger) tmp@pricePre <- ff$prices else tmp@pricePost <- ff$prices
-    R <- try(.ces_implicit_response_at(tmp, preMerger, subset), silent = TRUE)
-    if (inherits(R, "try-error")) return(list(eq = rep(1e6, length(li)), p = ff$prices, q = ff$quantities))
-    g <- try(.ces_reduced_leader_foc(tmp, preMerger, subset, R = R), silent = TRUE)
-    if (inherits(g, "try-error") || any(!is.finite(g))) return(list(eq = rep(1e6, length(li)), p = ff$prices, q = ff$quantities))
-    scale <- if (object@conduct == "bertrand") ff$quantities[li] else ff$prices[li]
-    list(eq = as.numeric(g) / pmax(scale, .Machine$double.xmin), p = ff$prices, q = ff$quantities)
-  }
-  foc <- function(z) candidate(exp(z))$eq
-  ctl <- object@control.equ; maxit <- as.integer(ctl$maxit %||% 500L)
-  if (!is.finite(maxit) || maxit < 20) maxit <- 500L
-  sol <- try(nleqslv::nleqslv(log(start), foc, method = "Broyden",
-                              control = list(ftol = 1e-9, xtol = 1e-9, maxit = maxit)), silent = TRUE)
-  bad <- inherits(sol, "try-error") || any(!is.finite(sol$x)) || sol$termcd > 2
-  if (!bad) {
-    probe <- candidate(exp(sol$x)); bad <- any(!is.finite(probe$eq)) || max(abs(probe$eq)) > 2e-7
-  }
-  if (bad) {
-    lo <- rep(log(.Machine$double.eps^0.25), length(start))
-    hi <- rep(log(max(c(start, object@prices, 1), na.rm = TRUE) * 1e4), length(start))
-    opt <- try(stats::optim(log(start), function(z) sum(foc(z)^2), method = "L-BFGS-B",
-                            lower = lo, upper = hi, control = list(maxit = 1000L)), silent = TRUE)
-    if (inherits(opt, "try-error") || any(!is.finite(opt$par))) stop("implicit Stackelberg CES leader solver failed")
-    sol <- list(x = opt$par)
-  }
-  zg <- sol$x
-  ## A few Newton-polish steps remove nested follower solver tolerance from
-  ## the returned implicit root and keep analytic/implicit gates tight.
-  for (it in seq_len(6L)) {
-    rr <- foc(zg); if (all(is.finite(rr)) && max(abs(rr)) <= 1e-10) break
-    JJ <- try(numDeriv::jacobian(foc, zg), silent = TRUE)
-    dz <- if (!inherits(JJ, "try-error")) try(solve(JJ, -rr), silent = TRUE) else structure("bad", class = "try-error")
-    if (inherits(dz, "try-error") || any(!is.finite(dz))) break
-    old <- sum(rr^2); step <- 1
-    repeat { zn <- zg + step * dz; rn <- foc(zn); if (all(is.finite(rn)) && sum(rn^2) <= old) { zg <- zn; break }; step <- step / 2; if (step < 1 / 128) break }
-  }
-  got <- candidate(exp(zg))
-  if (any(!is.finite(got$eq)) || max(abs(got$eq)) > 2e-7) stop("implicit Stackelberg CES leader residual exceeds tolerance")
-  got$p[subset]
-}
-
-.ces_raw_foc <- function(object, action, preMerger = TRUE, subset = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); n <- length(object@shares)
-  subset <- st$subset; p <- rep(NA_real_, n)
-  retention <- .coord_retention(object, preMerger)
-  if (object@conduct == "bertrand") {
-    p[subset] <- as.numeric(action); d <- .ces_demand_from_prices(object, p, subset)
-    g <- numeric(sum(subset)); active <- which(subset)
-    for (jj in seq_along(active)) {
-      j <- active[jj]; own <- which(subset & st$owner == st$owner[j]);
-      mu <- d$prices[own] - st$costs[own]
-      dq <- d$quantities[own] / d$prices[j] * (-st$gamma * (own == j) + (st$gamma - 1) * d$revenue[j])
-      g[jj] <- retention[j] * d$quantities[j] + sum(retention[own] * mu * dq)
-    }
-    return(g)
-  }
-  q <- rep(NA_real_, n); q[subset] <- as.numeric(action)
-  d <- .ces_demand_from_quantities(object, q, subset)
-  h <- st$gamma - 1; b <- h / (st$gamma * (1 + h * d$r0))
-  g <- numeric(sum(subset)); active <- which(subset)
-  for (jj in seq_along(active)) {
-    j <- active[jj]; own <- which(subset & st$owner == st$owner[j]); Rf <- sum(retention[own] * d$revenue[own])
-    g[jj] <- retention[j] * (d$prices[j] - st$costs[j] - d$prices[j] / st$gamma) - b * d$prices[j] * Rf
-  }
-  g
-}
-
-.ces_implicit_response_at <- function(object, preMerger = TRUE, subset = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); subset <- st$subset
-  if (.coord_mixed_retention(object, preMerger, subset)) return(.coord_retained_response(object, preMerger, subset))
-  active <- which(subset); li <- active[st$owner[active] %in% st$leaders]
-  fi <- active[!(st$owner[active] %in% st$leaders)]
-  out <- matrix(numeric(), nrow = length(fi), ncol = length(li),
-                dimnames = list(object@labels[fi], object@labels[li]))
-  if (!length(fi) || !length(li)) return(out)
-  d <- if (object@conduct == "bertrand") .ces_demand_from_prices(object, st$prices, subset) else {
-    q <- rep(NA_real_, length(object@shares)); q[subset] <-
-      .ces_demand_from_prices(object, st$prices, subset)$quantities[subset]
-    .ces_demand_from_quantities(object, q, subset)
-  }
-  action <- if (object@conduct == "bertrand") st$prices[subset] else d$quantities[subset]
-  J <- numDeriv::jacobian(function(a) .ces_raw_foc(object, a, preMerger, subset), action)
-  posF <- match(fi, active); posL <- match(li, active)
-  ans <- try(-solve(J[posF, posF, drop = FALSE], J[posF, posL, drop = FALSE]), silent = TRUE)
-  if (inherits(ans, "try-error") || any(!is.finite(ans))) stop("CES follower FOC Jacobian is singular")
-  dimnames(ans) <- list(object@labels[fi], object@labels[li]); ans
+  d <- .ces_demand_from_quantities(object, a, st$subset)
+  h <- st$gamma - 1
+  b <- h / (st$gamma * (1 + h * d$r0))
+  Rf <- .coord_totals(retention * d$revenue, groups)[groups$index]
+  p <- d$prices[ix]
+  as.numeric(retention[ix] * (p - st$costs[ix] - p / st$gamma) - b * p * Rf)
 }
 
 .ces_direct_gradients <- function(object, preMerger = TRUE, subset = NULL) {
@@ -652,166 +320,4 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
     if (length(fi)) out[kk] <- out[kk] + sum(direct[match(fi, active)] * R[, kk])
   }
   out
-}
-
-.ces_stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start = NULL,
-                                       subset = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); subset <- st$subset; n <- length(object@shares)
-  active <- which(subset); li <- active[st$owner[active] %in% st$leaders]; fi <- active[!(st$owner[active] %in% st$leaders)]
-  la <- as.numeric(leaderActions); if (length(la) == n) la <- la[li]
-  if (length(la) != length(li) || any(!is.finite(la)) || any(la <= 0)) stop("leaderActions must be positive actions for every active leader product")
-  if (object@conduct == "bertrand") {
-    p <- rep(NA_real_, n); p[li] <- la
-    if (!length(fi)) {
-      d <- .ces_demand_from_prices(object, p, subset)
-      return(list(choices = p, prices = p, quantities = d$quantities,
-                  shares = d$quantityShare, residuals = numeric(), leaderProducts = li,
-                  followerProducts = fi, converged = TRUE))
-    }
-    if (is.null(start)) {
-      base <- if (preMerger) object@pricePre else object@pricePost
-      start <- base[fi]; if (any(!is.finite(start)) || any(start <= 0)) start <- object@prices[fi]
-    }
-  } else {
-    q <- rep(NA_real_, n); q[li] <- la
-    if (!length(fi)) {
-      d <- .ces_demand_from_quantities(object, q, subset)
-      return(list(choices = q, prices = d$prices, quantities = q,
-                  shares = d$quantityShare, residuals = numeric(), leaderProducts = li,
-                  followerProducts = fi, converged = TRUE))
-    }
-    if (is.null(start)) {
-      base <- .ces_demand_from_prices(object, st$prices, subset)$quantities
-      start <- base[fi]
-    }
-  }
-  start <- pmax(as.numeric(start), .Machine$double.eps^0.25)
-  if (length(start) != length(fi)) stop("start must match follower products")
-  fixed <- function(z) {
-    a <- exp(z)
-    if (object@conduct == "bertrand") {
-      pp <- p; pp[fi] <- a
-      raw <- .ces_raw_foc(object, pp[subset], preMerger, subset)[match(fi, active)]
-      dd <- .ces_demand_from_prices(object, pp, subset)
-      raw / pmax(dd$quantities[fi], .Machine$double.xmin)
-    } else {
-      qq <- q; qq[fi] <- a
-      raw <- .ces_raw_foc(object, qq[subset], preMerger, subset)[match(fi, active)]
-      dd <- .ces_demand_from_quantities(object, qq, subset)
-      raw / pmax(dd$prices[fi], .Machine$double.xmin)
-    }
-  }
-  sol <- try(nleqslv::nleqslv(log(start), fixed, method = "Broyden",
-                              control = list(ftol = 1e-14, xtol = 1e-14, maxit = 500L)), silent = TRUE)
-  if (inherits(sol, "try-error") || any(!is.finite(sol$x)) ||
-      (sol$termcd > 2 && (is.null(sol$fvec) || max(abs(sol$fvec)) > 1e-8))) stop("CES follower equilibrium solver failed")
-  zz <- sol$x
-  for (it in seq_len(8L)) {
-    rr <- fixed(zz); if (max(abs(rr), na.rm = TRUE) <= 1e-14) break
-    JJ <- try(numDeriv::jacobian(fixed, zz), silent = TRUE)
-    dz <- if (!inherits(JJ, "try-error")) try(solve(JJ, -rr), silent = TRUE) else structure("bad", class = "try-error")
-    if (inherits(dz, "try-error") || any(!is.finite(dz))) break
-    old <- sum(rr^2); step <- 1
-    repeat { zn <- zz + step * dz; rn <- fixed(zn); if (all(is.finite(rn)) && sum(rn^2) <= old) { zz <- zn; break }; step <- step / 2; if (step < 1 / 128) break }
-  }
-  finalScaled <- fixed(zz)
-  if (any(!is.finite(finalScaled)) || max(abs(finalScaled), na.rm = TRUE) > 2e-10) {
-    stop("CES follower equilibrium normalized residual exceeds tolerance")
-  }
-  a <- exp(zz)
-  if (object@conduct == "bertrand") {
-    p[fi] <- a; d <- .ces_demand_from_prices(object, p, subset)
-    r <- .ces_raw_foc(object, p[subset], preMerger, subset)[match(fi, active)]
-    list(choices = p, prices = p, quantities = d$quantities, shares = d$quantityShare,
-         residuals = r, leaderProducts = li, followerProducts = fi, converged = TRUE)
-  } else {
-    q[fi] <- a; d <- .ces_demand_from_quantities(object, q, subset)
-    r <- .ces_raw_foc(object, q[subset], preMerger, subset)[match(fi, active)]
-    list(choices = q, prices = d$prices, quantities = q, shares = d$quantityShare,
-         residuals = r, leaderProducts = li, followerProducts = fi, converged = TRUE)
-  }
-}
-
-.ces_stackelberg_response <- function(object, preMerger = TRUE, method = "analytic") {
-  method <- match.arg(method, c("analytic", "implicit"))
-  if (.coord_mixed_retention(object, preMerger)) method <- "implicit"
-  st <- .ces_active_state(object, preMerger); subset <- st$subset; active <- which(subset)
-  li <- active[st$owner[active] %in% st$leaders]; fi <- active[!(st$owner[active] %in% st$leaders)]
-  out <- matrix(numeric(), nrow = length(fi), ncol = length(li),
-                dimnames = list(object@labels[fi], object@labels[li]))
-  if (!length(fi) || !length(li)) return(out)
-  if (method == "implicit") return(.ces_implicit_response_at(object, preMerger, subset))
-  d <- .ces_demand_from_prices(object, st$prices, subset); g <- st$gamma; h <- g - 1
-  fs <- tapply(d$revenue[subset], st$owner[subset], sum); ff <- setdiff(names(fs), st$leaders)
-  if (object@conduct == "bertrand") {
-    af <- h * fs / (1 - fs + h * (1 - fs + fs^2)); B <- if (length(ff)) sum(fs[ff] * af[ff]) else 0; phi <- 1 / (1 - B)
-    for (rr in seq_along(fi)) { f <- st$owner[fi[rr]]; out[rr, ] <- st$prices[fi[rr]] * af[f] * phi * d$revenue[li] / st$prices[li] }
-  } else {
-    H <- 1 + h * d$r0; b <- h / (g * H); a <- h * (H - 2 * fs + g * h * d$r0 * fs / H) / (H * (H + (g - 2) * fs)); C <- if (length(ff)) sum(fs[ff] * a[ff]) else 0
-    q <- d$quantities
-    for (rr in seq_along(fi)) { f <- st$owner[fi[rr]]; out[rr, ] <- -q[fi[rr]] * a[f] * st$prices[li] / (st$E * (1 + C)) }
-  }
-  out
-}
-
-.ces_stackelberg_residuals <- function(object, preMerger = TRUE, prices = NULL, quantities = NULL) {
-  st <- .ces_active_state(object, preMerger); subset <- st$subset; n <- length(object@shares); active <- which(subset)
-  tmp <- object
-  if (object@conduct == "bertrand") {
-    if (!is.null(quantities)) stop("quantities are unsupported for Bertrand residuals")
-    if (is.null(prices)) prices <- st$prices[subset] else { prices <- as.numeric(prices); if (length(prices) == n) prices <- prices[subset]; if (length(prices) != length(active) || any(!is.finite(prices)) || any(prices <= 0)) stop("prices must be positive and have full or active-product length") }
-    full <- rep(NA_real_, n); full[subset] <- prices; if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
-    g <- .ces_raw_foc(tmp, prices, preMerger, subset)
-  } else {
-    if (!is.null(prices)) stop("prices are unsupported for Cournot residuals; supply quantities")
-    if (is.null(quantities)) { dd <- .ces_demand_from_prices(object, st$prices, subset); quantities <- dd$quantities[subset] } else { quantities <- as.numeric(quantities); if (length(quantities) == n) quantities <- quantities[subset]; if (length(quantities) != length(active) || any(!is.finite(quantities)) || any(quantities <= 0)) stop("quantities must be positive and finite") }
-    qfull <- rep(NA_real_, n); qfull[subset] <- quantities
-    dd <- .ces_demand_from_quantities(tmp, qfull, subset)
-    if (preMerger) tmp@pricePre <- dd$prices else tmp@pricePost <- dd$prices
-    g <- .ces_raw_foc(tmp, quantities, preMerger, subset)
-  }
-  liFlag <- st$owner[subset] %in% st$leaders; leader <- .ces_reduced_leader_foc(tmp, preMerger, subset)
-  follower <- g[!liFlag]; all <- rep(NA_real_, length(g)); all[liFlag] <- leader; all[!liFlag] <- follower
-  if (object@conduct == "bertrand") {
-    pp <- if (preMerger) tmp@pricePre else tmp@pricePost
-    scaleFull <- .ces_demand_from_prices(tmp, pp, subset)$quantities
-  } else {
-    scaleFull <- .ces_demand_from_quantities(tmp, qfull, subset)$prices
-  }
-  scale <- pmax(abs(scaleFull[subset]), .Machine$double.xmin)
-  normalizedLeader <- leader / scale[liFlag]
-  normalizedFollower <- follower / scale[!liFlag]
-  normalizedAll <- rep(NA_real_, length(g)); normalizedAll[liFlag] <- normalizedLeader; normalizedAll[!liFlag] <- normalizedFollower
-  nv <- c(abs(normalizedLeader), abs(normalizedFollower)); nv <- nv[is.finite(nv)]
-  av <- c(abs(leader), abs(follower)); av <- av[is.finite(av)]
-  list(leader = leader, follower = follower, all = all,
-       maxLeader = if (length(leader)) max(abs(leader), na.rm = TRUE) else 0,
-       maxFollower = if (length(follower)) max(abs(follower), na.rm = TRUE) else 0,
-       max = if (length(av)) max(av) else 0,
-       normalizedLeader = normalizedLeader, normalizedFollower = normalizedFollower,
-       normalizedAll = normalizedAll,
-       maxNormalizedLeader = if (length(normalizedLeader)) max(abs(normalizedLeader), na.rm = TRUE) else 0,
-       maxNormalizedFollower = if (length(normalizedFollower)) max(abs(normalizedFollower), na.rm = TRUE) else 0,
-       maxNormalized = if (length(nv)) max(nv) else 0,
-       leaderProducts = active[liFlag], followerProducts = active[!liFlag], status = "evaluated")
-}
-
-.ces_stackelberg_simulate <- function(object, ownerPost, leadersPost, mcDelta, subset) {
-  n <- length(object@shares); same <- identical(as.character(ownerPost), object@firmOwnerPost)
-  ownerPost <- .sk_ids(ownerPost, "ownerPost", n)
-  if (is.null(leadersPost)) { if (!same) stop("leadersPost must be supplied when ownerPost changes the ownership partition"); leadersPost <- object@leadersPost } else leadersPost <- .sk_ids(leadersPost, "leadersPost")
-  if (any(!leadersPost %in% unique(ownerPost))) stop("leadersPost contains an unknown firm ID")
-  if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) stop("subset must be a logical vector with at least one TRUE and no NA values")
-  mcDelta <- as.numeric(mcDelta); if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
-  out <- object; out@firmOwnerPost <- ownerPost; out@leadersPost <- leadersPost; out@ownerPost <- .sk_owner_matrix(ownerPost); out@mcDelta <- mcDelta; out@subset <- subset
-  out@mcPost <- object@mcPre * (1 + mcDelta)
-  if (any(!is.finite(out@mcPost[subset]) | out@mcPost[subset] <= 0)) {
-    stop("CES post marginal costs must be finite and positive on active products")
-  }
-  out@pricePost <- calcPrices(out, FALSE, subset = subset)
-  out@diagnostics$ownerPost <- ownerPost; out@diagnostics$leadersPost <- leadersPost; out@diagnostics$mcDelta <- mcDelta; out@diagnostics$subset <- subset
-  out@diagnostics$residualsPost <- stackelberg_residuals(out, FALSE)
-  out@diagnostics$counterfactual <- out@diagnostics$residualsPost
-  out@diagnostics$solverStatus$post <- "converged"
-  .sk_implicit_diagnostic(out, FALSE)
 }

@@ -30,18 +30,23 @@ BugReports: https://github.com/luciu5/coordination/issues
 License: CC0
 LazyLoad: yes
 Collate:
-    'coordination-package.R'
-    'LogitRateDomain.R'
-    'PriceLeadershipClasses.R'
-    'StackelbergLogit.R'
-    'StackelbergCES.R'
     'CoreFringe.R'
+    'Demand.R'
+    'Stackelberg.R'
     'RoleCounterfactuals.R'
-    'RevenueRetention.R'
-    'LeadershipGame.R'
-    'PriceLeadershipFunctions.R'
-    'PriceLeadershipBLPFunctions.R'
-    'GrimTriggerMethods.R'
+    'PriceLeadershipClasses.R'
     'Diagnostics.R'
+    'GrimTriggerMethods.R'
+    'LeadershipGame.R'
+    'LogitRateDomain.R'
+    'PriceLeadershipBLPFunctions.R'
+    'PriceLeadershipFunctions.R'
+    'RevenueRetention.R'
+    'Solvers.R'
+    'StackelbergCES.R'
+    'StackelbergDiagnostics.R'
+    'StackelbergEquilibrium.R'
+    'StackelbergLogit.R'
+    'coordination-package.R'
 Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3

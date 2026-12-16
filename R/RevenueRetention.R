@@ -6,8 +6,7 @@
 }
 
 .coord_mixed_retention <- function(object, preMerger = TRUE, subset = NULL) {
-  n <- length(object@shares)
-  if (is.null(subset)) subset <- if (preMerger) rep(TRUE, n) else object@subset
+  if (is.null(subset)) subset <- .coord_chain_subset(object, preMerger)
   owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
   r <- .coord_retention(object, preMerger)
   mixed <- any(vapply(split(r[subset], owner[subset]), function(z)
@@ -19,7 +18,7 @@
 .coord_retained_demand <- function(object, prices, subset) {
   ix <- which(subset)
   if (methods::is(object, "CES")) {
-    d <- .cf_ces_demand(object, prices, subset)
+    d <- .ces_demand_from_prices(object, prices, subset)
     q <- d$quantities[ix]; s <- d$revenue[ix]; p <- prices[ix]
     g <- object@slopes$gamma
     J <- outer(q, (g - 1) * s / p)
@@ -30,7 +29,7 @@
     K <- -b * outer(p, p) / object@mktSize
     diag(K) <- diag(K) - p / (g * q)
   } else {
-    s <- .cf_logit_shares(object, prices, subset)[ix]
+    s <- .coord_logit_shares(object, prices, subset)[ix]
     q <- object@mktSize * s
     J <- object@mktSize * object@slopes$alpha * (diag(s, length(s)) - tcrossprod(s))
     normalized <- object@slopes$alpha * (diag(length(s)) - matrix(rep(s, each = length(s)), length(s)))
@@ -42,9 +41,9 @@
     prices = prices[ix])
 }
 
-.coord_retained_margins <- function(object, preMerger = TRUE, level = FALSE) {
+.coord_retained_margins <- function(object, preMerger = TRUE, level = FALSE,
+                                    subset = .coord_chain_subset(object, preMerger)) {
   n <- length(object@shares)
-  subset <- if (preMerger) rep(TRUE, n) else object@subset
   ix <- which(subset)
   p <- if (preMerger) object@pricePre else object@pricePost
   owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
@@ -89,9 +88,7 @@
       costs <- p
       costs[ix] <- p[ix] - margin
       if (preMerger) tmp@mcPre <- costs else tmp@mcPost <- costs
-      R <- if (methods::is(object, "CES")) {
-        .ces_implicit_response_at(tmp, preMerger, subset)
-      } else .sk_implicit_response_at(tmp, preMerger, subset)
+      R <- .sk_implicit_response_at(tmp, preMerger, subset)
       D <- if (object@conduct == "bertrand") d$J else d$K
       reduced <- D[, li, drop = FALSE] + D[, fi, drop = FALSE] %*% R
       if (object@conduct == "bertrand") {
@@ -175,23 +172,23 @@
     if (any(!is.finite(p[subset]))) return(rep(1e6, sum(subset)))
     tmp <- object
     if (preMerger) tmp@pricePre <- p else { tmp@pricePost <- p; tmp@subset <- subset }
-    m <- try(.coord_retained_margins(tmp, preMerger, TRUE), silent = TRUE)
+    m <- try(.coord_retained_margins(tmp, preMerger, TRUE, subset), silent = TRUE)
     if (inherits(m, "try-error") || any(!is.finite(m[subset]))) return(rep(1e6, sum(subset)))
     (p[subset] - costs[subset] - m[subset]) / pmax(p[subset], 1)
   }
   z <- log(pmax(start[subset], .Machine$double.eps^0.25))
   ctl <- list(ftol = 1e-11, xtol = 1e-11, maxit = as.integer(object@control.equ$maxit %||% 500L))
-  sol <- try(nleqslv::nleqslv(z, foc, method = "Broyden", control = ctl), silent = TRUE)
-  if (!inherits(sol, "try-error") && all(is.finite(sol$x))) z <- sol$x
-  if (max(abs(foc(z))) > 2e-8) {
-    bb <- try(BB::BBsolve(z, foc, quiet = TRUE,
-      control = list(tol = 1e-12, maxit = ctl$maxit)), silent = TRUE)
-    if (!inherits(bb, "try-error") && all(is.finite(bb$par))) z <- bb$par
+  # Retained profits use the best finite iterate even on a solver warning.
+  fit <- .coord_broyden(z, foc, ctl)
+  if (!is.null(fit) && all(is.finite(fit$x))) z <- fit$x
+  residual <- foc(z)
+  if (!.coord_small(residual, 2e-8)) {
+    bb <- .coord_bb(z, foc, list(tol = 1e-12, maxit = ctl$maxit), require_convergence = FALSE)
+    if (length(bb) && all(is.finite(bb))) z <- bb
+    residual <- foc(z)
   }
-  if (any(!is.finite(foc(z))) || max(abs(foc(z))) > 2e-8) {
-    stop("retained-profit equilibrium residual exceeds tolerance")
-  }
-  exp(z)
+  .coord_check_root(exp(z), residual, 2e-8,
+                    "retained-profit equilibrium residual exceeds tolerance")
 }
 
 .coord_retained_slopes <- function(object) {

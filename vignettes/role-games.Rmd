@@ -144,6 +144,15 @@ Demand and costs are refitted for each game. To isolate conduct alone,
 hold both fixed and solve a new baseline. With A leading, the largest
 margin gap is 33% of the fitted margin even though all pricing checks pass.
 
+For repeated simulations, set `control.equ = list(implicitCheck = FALSE)`
+when constructing a Stackelberg game to skip the nested equilibrium solves.
+Baseline reproduction and stationarity checks still run. To verify a selected
+result, call `checkEquilibrium(leader_merger, level = "full")`. This solves
+the implicit equilibrium again and compares follower responses at the stored
+prices. The two comparisons require both roles and uniform revenue retention
+within each active firm. Otherwise the report marks the comparison
+`unavailable` and still reports the stationarity checks.
+
 ## Follow a merger with cost savings
 
 Supply only the ownership changes by product label. When no leader or core

@@ -1,4 +1,5 @@
 #' Discover coordination models and scenario capabilities
+#' @include PriceLeadershipClasses.R RoleCounterfactuals.R
 #'
 #' @return One row per demand, conduct and interface. Ownership, cost and
 #'   exit flags describe changes accepted directly by that interface.
@@ -35,7 +36,15 @@ supportedModels <- function() {
 #' model, a known-primitives solution or a complete Grim Trigger payoff table.
 #' The role methods check normalized leader and follower or core and fringe
 #' conditions. A level residual replaces an undefined signed-rate normalization.
-#' The path method delegates other packages' games to the parent method.
+#' Full Stackelberg checks solve the implicit equilibrium again and compare
+#' its prices with the stored active prices. They also compare the analytic
+#' and implicit follower responses at the stored prices. Each value is the
+#' largest absolute difference, compared with \code{tolerance}. These checks
+#' run even if \code{implicitCheck} was disabled at construction. A stage
+#' with only one active role or unequal retention within an active firm
+#' reports \code{unavailable} for the independent comparison.
+#' Both levels check the same core-fringe conditions. Paths check the initial
+#' baseline and each solved step. Other games use the parent path method.
 #'
 #' Leadership checks cover the Bertrand baseline, the common markup, fringe
 #' responses and each firm's discounted incentive slack. Full checks also
@@ -50,7 +59,7 @@ supportedModels <- function() {
 #' from numerical failure. Missing timing is unavailable. Use the original
 #' IC column for an exact weak inequality without a numerical tolerance.
 #' @param object A supported coordination result.
-#' @param level Basic checks or additional full price leadership checks.
+#' @param level Basic checks or additional Stackelberg and price leadership checks.
 #' @param tolerance A positive finite numerical tolerance.
 #' @return A data frame with stage, check, product or firm, value, tolerance, status and message. Status can be pass, fail, error, info, unsustainable or unavailable.
 #' @examples
@@ -82,13 +91,37 @@ methods::setClassUnion("LeadershipModel", c("PriceLeadership", "PriceLeadershipB
     .coord_row(stage, "evaluation", status = "error", message = conditionMessage(e)))
 }
 
-.role_checks <- function(x, pre, stage, tol) {
+# Run the two comparisons separately so one failed solve cannot hide
+# stationarity results or a successful response comparison.
+.sk_full_checks <- function(x, pre, stage, tol) {
+  active <- .coord_chain_subset(x, pre)
+  reason <- .sk_comparison_unavailable(x, pre, active)
+  if (!is.null(reason)) {
+    return(.coord_row(stage, "independent_comparison", status = "unavailable", message = reason))
+  }
+  compare <- function(check, difference) {
+    tryCatch({
+      value <- max(abs(difference))
+      if (!is.finite(value)) stop("Non-finite discrepancy")
+      .coord_row(stage, check, value = value, tolerance = tol)
+    }, error = function(e)
+      .coord_row(stage, check, tolerance = tol, status = "error", message = conditionMessage(e)))
+  }
+  target <- if (pre) x@pricePre else x@pricePost
+  rbind(compare("implicit_prices",
+                calcPrices(x, pre, subset = active, method = "implicit")[active] - target[active]),
+        compare("follower_response",
+                stackelberg_response(x, pre, "analytic") - stackelberg_response(x, pre, "implicit")))
+}
+
+.role_checks <- function(x, pre, stage, tol, level) {
   .coord_check(stage, tol, {
     active <- which(.coord_chain_subset(x, pre))
     p <- (if (pre) x@pricePre else x@pricePost)[active]
     if (any(!is.finite(p)) || (!.coordination_real_object(x) && any(p <= 0)))
       return(.coord_row(stage, "price_domain", status = "fail"))
-    if (methods::is(x, "StackelbergLogit") || methods::is(x, "StackelbergCES")) {
+    stack <- methods::is(x, "StackelbergLogit") || methods::is(x, "StackelbergCES")
+    if (stack) {
       r <- stackelberg_residuals(x, pre)
       role <- ifelse(active %in% r$leaderProducts, "leader", "follower")
     } else {
@@ -98,8 +131,10 @@ methods::setClassUnion("LeadershipModel", c("PriceLeadership", "PriceLeadershipB
     # Some signed-rate normalizations are undefined at zero.
     raw <- !is.finite(r$normalizedAll)
     residual <- ifelse(raw, r$all, r$normalizedAll)
-    .coord_row(stage, paste0(role, "_stationarity"), x@labels[active],
+    rows <- .coord_row(stage, paste0(role, "_stationarity"), x@labels[active],
                abs(residual), tol, message = ifelse(raw, "level residual", "normalized residual"))
+    if (stack && level == "full") rows <- rbind(rows, .sk_full_checks(x, pre, stage, tol))
+    rows
   })
 }
 
@@ -107,9 +142,9 @@ methods::setClassUnion("LeadershipModel", c("PriceLeadership", "PriceLeadershipB
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "CoordinationRoleModel",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
-    match.arg(level)
-    rbind(.role_checks(object, TRUE, "pre", tolerance),
-          .role_checks(object, FALSE, "post", tolerance))
+    level <- match.arg(level)
+    rbind(.role_checks(object, TRUE, "pre", tolerance, level),
+          .role_checks(object, FALSE, "post", tolerance, level))
   })
 
 #' @rdname coordination-checks
@@ -117,10 +152,10 @@ setMethod("checkEquilibrium", "CoordinationRoleModel",
 setMethod("checkEquilibrium", "CounterfactualPath",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
     if (!methods::is(object@initial, "CoordinationRoleModel")) return(callNextMethod())
-    match.arg(level)
+    level <- match.arg(level)
     steps <- lapply(seq_along(object@results), function(i)
-      .role_checks(object@results[[i]], FALSE, paste0("step_", i), tolerance))
-    do.call(rbind, c(list(.role_checks(object@initial, TRUE, "pre", tolerance)), steps))
+      .role_checks(object@results[[i]], FALSE, paste0("step_", i), tolerance, level))
+    do.call(rbind, c(list(.role_checks(object@initial, TRUE, "pre", tolerance, level)), steps))
   })
 
 .incentives <- function(stage, firms, gain, tol) {
@@ -145,7 +180,8 @@ setMethod("checkEquilibrium", "CounterfactualPath",
       (p[fringe] - g$costs[fringe] - ple_markup(g, p, fringe)) / pmax(1, abs(p[fringe])), tol))
   pay <- s$payoffs
   if (level == "full") {
-    fresh <- ple_evaluate(g, b, s$supermarkup, s$timingParam)
+    evaluate <- ple_evaluator(g, b, s$timingParam)
+    fresh <- evaluate(s$supermarkup)
     rows <- rbind(rows, .coord_row(stage, "portfolio_payoffs", g$firms,
       apply(abs(fresh$payoffs - pay), 1, max), tol))
     # Observed conduct can be inconsistent with supplied timing. Only a

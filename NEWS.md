@@ -1,5 +1,12 @@
 # coordination 0.1.1
 
+- Full Stackelberg equilibrium checks compare implicit prices and follower
+  responses on demand, including on counterfactual paths.
+- Promoted baselines now exclude exited products from retained-profit
+  equations and carry forward the previous step's equilibrium diagnostics.
+- Role games share numerical solvers and demand calculations. Price leadership
+  reuses Bertrand punishment profits within each supermarkup search.
+
 - Discover model capabilities with `coordination::supportedModels()` and check
   role games, paths, price leadership and Grim Trigger with `checkEquilibrium()`.
 - The known-primitives solution and complete Grim Trigger table retain

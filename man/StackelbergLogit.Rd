@@ -88,7 +88,9 @@ Output markets and CES use the positive domain.}
     implicit equilibrium diagnostic. Simulation refreshes the post-merger check
     for each scenario. The independent comparison requires active leaders
     and followers and uniform retention within each active firm. Other scenarios
-    report the check as unrun.}
+    report the check as unrun. Use
+    \code{checkEquilibrium(object, level = "full")} to run independent
+    price and follower-response comparisons on demand.}
   \item{object}{A \code{StackelbergLogit} or \code{StackelbergCES} object.}
   \item{leaderActions}{Prices for Bertrand or quantities for Cournot, one per
     active leader product.}

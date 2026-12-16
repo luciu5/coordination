@@ -32,27 +32,36 @@ ple_market <- function(demand, costs, owner, coalition, leader, active, directio
   if (!length(firms) || !all(which(active & owner %in% firms) %in% coalition))
     stop("The PLE coalition must include all active products of its member firms")
   if (length(leader) != 1L || !leader %in% firms) stop("leader must identify an active coalition firm")
+  active_products <- which(active)
+  portfolios <- lapply(firms, function(f) which(active & owner == f))
+  names(portfolios) <- firms
   list(demand = demand, costs = costs, owner = owner, coalition = coalition,
+       products = active_products, fringe = setdiff(active_products, coalition),
+       portfolios = portfolios, leaderProducts = portfolios[[match(leader, firms)]],
        firms = firms, leader = as.character(leader), active = active,
        direction = direction, start = start)
 }
 
-ple_markup <- function(g, p, indices) {
-  ix <- which(g$active)
+ple_portfolio <- function(g, indices) {
+  list(positions = match(indices, g$products),
+       owned = outer(g$owner[indices], g$owner[indices], "=="))
+}
+
+ple_markup <- function(g, p, indices, portfolio = ple_portfolio(g, indices)) {
   d <- g$demand(p, g$active)
-  j <- match(indices, ix)
-  owned <- outer(g$owner[indices], g$owner[indices], "==")
-  drop(solve(owned * t(d$J[j, j, drop = FALSE]), -d$share[j]))
+  j <- portfolio$positions
+  drop(solve(portfolio$owned * t(d$J[j, j, drop = FALSE]), -d$share[j]))
 }
 
 ple_response <- function(g, prices, indices) {
   if (!length(indices)) return(prices)
+  portfolio <- ple_portfolio(g, indices)
   residual <- function(x) {
     prices[indices] <- x
-    x - g$costs[indices] - ple_markup(g, prices, indices)
+    x - g$costs[indices] - ple_markup(g, prices, indices, portfolio)
   }
   start <- prices[indices]
-  scale <- pmax(abs(start), abs(ple_markup(g, prices, indices)), .Machine$double.eps)
+  scale <- pmax(abs(start), abs(ple_markup(g, prices, indices, portfolio)), .Machine$double.eps)
   residual_scaled <- function(z) residual(z * scale) / scale
   control <- list(ftol = 1e-11)
   if (length(g$control)) control <- utils::modifyList(control, g$control)
@@ -102,32 +111,38 @@ ple_timing <- function(delta, firms) {
   delta[firms]
 }
 
-ple_evaluate <- function(g, b, m, delta) {
-  p <- b
-  p[g$coalition] <- b[g$coalition] + g$direction * m
-  p <- ple_response(g, p, setdiff(which(g$active), g$coalition))
-  profit <- ple_profits(g, p)
-  punish <- ple_profits(g, b)
-  pay <- t(vapply(g$firms, function(f) {
-    j <- which(g$active & g$owner == f)
-    deviation <- ple_response(g, p, j)
-    c(Coord = sum(profit[j]), Defect = sum(ple_profits(g, deviation)[j]), Punish = sum(punish[j]))
-  }, numeric(3)))
+# Only punishment and timing are fixed throughout a supermarkup search.
+# The evaluator is local to this market and is rebuilt for full diagnostics.
+ple_evaluator <- function(g, b, delta) {
   delta <- ple_timing(delta, g$firms)
-  gain <- pay[, "Defect"] - pay[, "Coord"]
-  future <- pay[, "Coord"] - pay[, "Punish"]
-  slack <- -gain + delta / (1 - delta) * future
-  denom <- gain + future
-  threshold <- ifelse(denom > 0 & m > 0, gain / denom, NA_real_)
-  list(prices = p, bertrand = b, supermarkup = m, timingParam = delta,
-       payoffs = pay, critical = setNames(threshold, g$firms),
-       slackValues = setNames(slack, g$firms))
+  discount <- delta / (1 - delta)
+  punish <- ple_profits(g, b)
+  punishment <- vapply(g$portfolios, function(j) sum(punish[j]), numeric(1))
+  function(m) {
+    p <- b
+    p[g$coalition] <- b[g$coalition] + g$direction * m
+    p <- ple_response(g, p, g$fringe)
+    profit <- ple_profits(g, p)
+    pay <- t(vapply(g$portfolios, function(j) {
+      deviation <- ple_response(g, p, j)
+      c(Coord = sum(profit[j]), Defect = sum(ple_profits(g, deviation)[j]))
+    }, numeric(2)))
+    pay <- cbind(pay, Punish = punishment)
+    gain <- pay[, "Defect"] - pay[, "Coord"]
+    future <- pay[, "Coord"] - pay[, "Punish"]
+    slack <- -gain + discount * future
+    denom <- gain + future
+    threshold <- ifelse(denom > 0 & m > 0, gain / denom, NA_real_)
+    list(prices = p, bertrand = b, supermarkup = m, timingParam = delta,
+         payoffs = pay, critical = setNames(threshold, g$firms),
+         slackValues = setNames(slack, g$firms))
+  }
 }
 
 ple_solution <- function(g, delta, observed = NULL) {
-  b <- ple_response(g, g$start, which(g$active))
-  eval <- function(m) ple_evaluate(g, b, m, delta)
-  if (!is.null(observed)) return(eval(observed))
+  b <- ple_response(g, g$start, g$products)
+  evaluate <- ple_evaluator(g, b, delta)
+  if (!is.null(observed)) return(evaluate(observed))
   if (anyNA(ple_timing(delta, g$firms))) stop("A counterfactual PLE requires discount factors")
   if (any(delta < 0 | delta >= 1)) stop("Discount factors must lie in [0, 1)")
   # Work in units of the ordinary markup. Bracket the leader's interior
@@ -136,8 +151,8 @@ ple_solution <- function(g, delta, observed = NULL) {
   leaderProfit <- function(x) {
     p <- b
     p[g$coalition] <- p[g$coalition] + g$direction * x * scale
-    p <- ple_response(g, p, setdiff(which(g$active), g$coalition))
-    sum(ple_profits(g, p)[g$owner == g$leader])
+    p <- ple_response(g, p, g$fringe)
+    sum(ple_profits(g, p)[g$leaderProducts])
   }
   upper <- 1
   while (leaderProfit(upper * 2) >= leaderProfit(upper)) {
@@ -146,16 +161,16 @@ ple_solution <- function(g, delta, observed = NULL) {
   }
   best <- stats::optimize(leaderProfit, c(0, 2 * upper), maximum = TRUE, tol = 1e-9)$maximum
   if (leaderProfit(0) >= leaderProfit(best)) best <- 0
-  optimum <- eval(best * scale)
+  optimum <- evaluate(best * scale)
   optimum$unconstrained <- best * scale
   if (best == 0 || all(optimum$slackValues >= 0)) return(optimum)
   # Under the single-peaked leader objective and connected sustainable
   # interval from zero, its right endpoint maximizes leader profit.
-  gap <- function(x) min(eval(x * scale)$slackValues)
+  gap <- function(x) min(evaluate(x * scale)$slackValues)
   lower <- best / 2
   while (lower > 1e-7 && gap(lower) <= 0) lower <- lower / 2
   root <- if (gap(lower) > 0) stats::uniroot(gap, c(lower, best), tol = 1e-10)$root else 0
-  ans <- eval(root * scale)
+  ans <- evaluate(root * scale)
   ans$unconstrained <- best * scale
   ans
 }

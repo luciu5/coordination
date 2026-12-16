@@ -45,7 +45,7 @@
 #' @name coordination-counterfactuals
 #' @importClassesFrom antitrust Counterfactual CounterfactualPath StructuralFit
 #' @importMethodsFrom antitrust simulate simulate_steps validate_counterfactual
-#' @include StackelbergLogit.R StackelbergCES.R CoreFringe.R
+#' @include Stackelberg.R CoreFringe.R
 NULL
 
 methods::setClassUnion("CoordinationRoleModel",
@@ -61,7 +61,7 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
 
 .coord_promoted_logit_shares <- function(object, active, revenue) {
   prices <- object@pricePre
-  shares <- .cf_logit_shares(object, prices, active)
+  shares <- .coord_logit_shares(object, prices, active)
   if (revenue) {
     spending <- prices[active] * shares[active]
     shares[active] <- spending / (sum(spending) + object@priceOutside * (1 - sum(shares)))
@@ -138,13 +138,41 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
   costs <- if (preMerger) object@mcPre else object@mcPost
   owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
   retention <- antitrust::getRetention(object, preMerger)
+  # The initial state mirrors the fitted premerger outcome. Later states
+  # mirror the preceding postmerger outcome, without recalibrating demand.
+  d <- object@diagnostics
+  d$ownerPre <- d$ownerPost <- owner
+  d$mcDelta <- numeric(length(prices))
+  d$subset <- active
+  residuals <- if (preMerger) d$residualsPre else d$residualsPost
+  d$residualsPre <- d$residualsPost <- residuals
+  if (!is.null(d$counterfactual)) d$counterfactual <- residuals
+  status <- if (preMerger) d$solverStatus$pre else d$solverStatus$post
+  d$solverStatus <- list(pre = status, post = status)
   if (methods::is(object, "StackelbergLogit") || methods::is(object, "StackelbergCES")) {
     role <- if (preMerger) object@leadersPre else object@leadersPost
     object@leadersPre <- object@leadersPost <- role
+    d$leadersPre <- d$leadersPost <- role
+    from <- if (preMerger) "Pre" else "Post"
+    to <- if (preMerger) "Post" else "Pre"
+    d$implicit[[tolower(to)]] <- d$implicit[[tolower(from)]]
+    for (key in c("status", "maxDifference")) {
+      d$implicit[[paste0(key, to)]] <- d$implicit[[paste0(key, from)]]
+    }
   } else {
     role <- if (preMerger) object@corePre else object@corePost
     object@corePre <- object@corePost <- role
+    d$corePre <- d$corePost <- role
+    d$baseline <- residuals
+    d$rolesPre <- d$rolesPost <- d$activeRoles <- residuals$activeRoles
+    for (key in c("maxCoreFOCResidual", "maxFringeFOCResidual")) {
+      value <- residuals[[key]]
+      d[[key]] <- d[[paste0(key, "Pre")]] <- d[[paste0(key, "Post")]] <- value
+      d[[paste0(key, "s")]] <- c(pre = value, post = value)
+    }
+    if (!is.null(d$impliedMarginsPost)) d$impliedMarginsPost <- calcMargins(object, preMerger)
   }
+  object@diagnostics <- d
   object@pricePre <- object@pricePost <- object@priceStart <- prices
   object@mcPre <- object@mcPost <- costs
   object@firmOwnerPre <- object@firmOwnerPost <- owner

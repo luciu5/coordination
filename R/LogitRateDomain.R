@@ -49,11 +49,6 @@
     isTRUE(!object@output) && object@conduct %in% c("bertrand", "cournot")
 }
 
-.coordination_solver_control <- function(control.equ) {
-  if (is.null(control.equ) || !is.list(control.equ)) return(list())
-  control.equ[setdiff(names(control.equ), "price_domain")]
-}
-
 .coordination_logsumexp <- function(x) {
   if (!length(x) || any(!is.finite(x))) stop("log-sum-exp inputs must be finite")
   m <- max(x)

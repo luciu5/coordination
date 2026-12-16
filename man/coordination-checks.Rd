@@ -13,7 +13,7 @@ checkEquilibrium(object, level = c("basic", "full"), tolerance = 1e-6)
 }
 \arguments{
 \item{object}{A supported coordination result.}
-\item{level}{Basic checks or additional full price leadership checks.}
+\item{level}{Basic checks or additional Stackelberg and price leadership checks.}
 \item{tolerance}{A positive finite numerical tolerance.}
 }
 \details{
@@ -21,7 +21,15 @@ Use the generic on a role game, a path, a fitted price leadership
 model, a known-primitives solution or a complete Grim Trigger payoff table.
 The role methods check normalized leader and follower or core and fringe
 conditions. A level residual replaces an undefined signed-rate normalization.
-The path method delegates other packages' games to the parent method.
+Full Stackelberg checks solve the implicit equilibrium again and compare
+its prices with the stored active prices. They also compare the analytic
+and implicit follower responses at the stored prices. Each value is the
+largest absolute difference, compared with \code{tolerance}. These checks
+run even if \code{implicitCheck} was disabled at construction. A stage
+with only one active role or unequal retention within an active firm
+reports \code{unavailable} for the independent comparison.
+Both levels check the same core-fringe conditions. Paths check the initial
+baseline and each solved step. Other games use the parent path method.
 
 Leadership checks cover the Bertrand baseline, the common markup, fringe
 responses and each firm's discounted incentive slack. Full checks also

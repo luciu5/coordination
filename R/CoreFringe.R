@@ -113,27 +113,12 @@ setClass(
   list(prices = prices, shares = shares, margins = margins)
 }
 
-.cf_logit_shares <- function(object, prices, subset) {
-  n <- length(object@shares); p <- as.numeric(prices)
-  allowReal <- .coordination_real_object(object)
-  if (length(p) != n || any(!is.finite(p[subset])) ||
-      (!allowReal && any(p[subset] <= 0)))
-    stop(if (allowReal) "Logit prices must be finite on active products" else
-      "Logit prices must be finite and positive on active products")
-  beta <- as.numeric(object@slopes$alpha); d <- as.numeric(object@slopes$meanval)
-  if (length(beta) != 1L || !is.finite(beta) || length(d) != n) stop("Logit slopes are unavailable")
-  u <- d[subset] + beta * (p[subset] - object@priceOutside)
-  m <- max(c(0, u)); eu <- exp(u - m); e0 <- exp(-m)
-  s <- rep(0, n); s[subset] <- eu / (e0 + sum(eu))
-  names(s) <- object@labels
-  s
-}
-
-.cf_logit_h <- function(shares, owner, core, conduct, subset) {
+.cf_logit_h <- function(shares, owner, core, conduct, subset,
+                        groups = .coord_firms(owner, subset)) {
   s <- as.numeric(shares); active <- which(subset); s0 <- 1 - sum(s[active])
   if (!is.finite(s0) || s0 <= 0) stop("Logit requires a positive outside share")
-  firms <- unique(owner[active]); fs <- vapply(firms, function(f) sum(s[active][owner[active] == f]), numeric(1))
-  names(fs) <- firms
+  firms <- groups$firms
+  fs <- .coord_totals(s, groups)
   h <- rep(NA_real_, length(s)); h[active] <- 1
   cf <- intersect(core, firms)
   if (length(cf)) {
@@ -150,23 +135,10 @@ setClass(
   z$h / (alpha * prices)
 }
 
-.cf_ces_demand <- function(object, prices, subset) {
-  n <- length(object@shares); p <- as.numeric(prices); g <- as.numeric(object@slopes$gamma)
-  A <- as.numeric(object@slopes$meanval); h <- g - 1
-  if (length(p) != n || any(!is.finite(p[subset])) || any(p[subset] <= 0) ||
-      length(A) != n || any(!is.finite(A[subset])) || any(A[subset] <= 0))
-    stop("CES prices and mean values must be finite and positive on active products")
-  z <- A[subset] * p[subset]^(-h); outz <- object@priceOutside^(-h)
-  den <- outz + sum(z); r <- rep(0, n); r[subset] <- z / den
-  q <- rep(0, n); q[subset] <- object@mktSize * r[subset] / p[subset]
-  sden <- (1 - sum(r[subset])) / object@priceOutside + sum(r[subset] / p[subset])
-  qs <- rep(0, n); qs[subset] <- (r[subset] / p[subset]) / sden
-  list(prices = p, revenue = r, quantityShare = qs, quantities = q, outside = 1 - sum(r[subset]))
-}
-
-.cf_ces_margins <- function(revenue, owner, core, conduct, gamma, subset) {
-  active <- which(subset); R <- vapply(unique(owner[active]), function(f)
-    sum(revenue[active][owner[active] == f]), numeric(1)); names(R) <- unique(owner[active])
+.cf_ces_margins <- function(revenue, owner, core, conduct, gamma, subset,
+                            groups = .coord_firms(owner, subset)) {
+  active <- groups$active
+  R <- .coord_totals(revenue, groups)
   r0 <- 1 - sum(revenue[active]); h <- gamma - 1; H <- 1 + h * r0
   out <- rep(NA_real_, length(owner)); out[active] <- 1 / gamma
   cf <- intersect(core, names(R))
@@ -206,7 +178,8 @@ setClass(
     sum(w[use] * (log(1 / obs[use]) - log(1 / mm[use]))^2)
   }
   if (!is.null(fixed)) return(list(gamma = as.numeric(fixed), usable = use, objective = objective(fixed)))
-  lower <- as.numeric(object@control.slopes$lower %||% (1 + 1e-7)); upper <- as.numeric(object@control.slopes$upper %||% 100)
+  lower <- as.numeric(object@control.slopes$lower %||% (1 + 1e-7))
+  upper <- as.numeric(object@control.slopes$upper %||% 100)
   if (length(lower) != 1L || !is.finite(lower) || lower <= 1) lower <- 1 + 1e-7
   if (length(upper) != 1L || !is.finite(upper) || upper <= lower) upper <- 100
   opt <- stats::optimize(objective, c(lower, upper), tol = as.numeric(object@control.slopes$reltol %||% 1e-10))
@@ -237,10 +210,11 @@ setClass(
       (!real && any(start[subset] <= 0))) start <- object@prices
   start <- as.numeric(start[subset])
   if (!real) start <- pmax(start, .Machine$double.eps^0.25)
+  groups <- .coord_firms(st$owner, subset)
   target <- function(p) {
     full <- rep(NA_real_, n); full[subset] <- p
-    s <- .cf_logit_shares(object, full, subset)
-    z <- .cf_logit_h(s, st$owner, st$core, object@conduct, subset)
+    s <- .coord_logit_shares(object, full, subset)
+    z <- .cf_logit_h(s, st$owner, st$core, object@conduct, subset, groups)
     st$costs[subset] + sigma * z$h[subset] / a
   }
   foc <- function(x) {
@@ -252,28 +226,8 @@ setClass(
   ctl <- object@control.equ; maxit <- as.integer(ctl$maxit %||% 500L); tol <- as.numeric(ctl$tol %||% 1e-11)
   if (!is.finite(maxit) || maxit < 20) maxit <- 500L; if (!is.finite(tol) || tol <= 0) tol <- 1e-11
   initial <- if (real) start else log(start)
-  sol <- try(nleqslv::nleqslv(initial, foc, method = "Broyden",
-                              control = list(ftol = tol, xtol = tol, maxit = maxit)), silent = TRUE)
-  z <- if (!inherits(sol, "try-error") && is.finite(sol$termcd) && sol$termcd <= 2) sol$x else NULL
-  if (is.null(z)) {
-    bb <- try(BB::BBsolve(
-      initial, foc, quiet = TRUE,
-      control = .coordination_solver_control(ctl)
-    ), silent = TRUE)
-    if (!inherits(bb, "try-error") && is.finite(bb$convergence) && bb$convergence == 0) z <- bb$par
-  }
-  if (is.null(z) || any(!is.finite(z))) stop("CoreFringe Logit price equilibrium solver failed")
-  for (i in seq_len(8L)) {
-    rr <- foc(z); if (all(is.finite(rr)) && max(abs(rr)) <= 1e-12) break
-    J <- try(numDeriv::jacobian(foc, z), silent = TRUE); dz <- if (!inherits(J, "try-error")) try(solve(J, -rr), silent = TRUE) else structure("bad", class = "try-error")
-    if (inherits(dz, "try-error") || any(!is.finite(dz))) break
-    old <- sum(rr^2); step <- 1
-    repeat { zn <- z + step * dz; rn <- foc(zn); if (all(is.finite(rn)) && sum(rn^2) <= old) { z <- zn; break }; step <- step / 2; if (step < 1 / 128) break }
-  }
-  p <- if (real) z else exp(z)
-  if (any(!is.finite(p)) || max(abs(foc(z)), na.rm = TRUE) > 2e-9)
-    stop("CoreFringe Logit price equilibrium residual exceeds tolerance")
-  p
+  .coord_price_root(initial, foc, list(ftol = tol, xtol = tol, maxit = maxit),
+                    ctl, "CoreFringe Logit", if (real) identity else exp)
 }
 
 .cf_logit_real_root <- function(object, preMerger, subset) {
@@ -317,28 +271,22 @@ setClass(
   if (is.null(start)) start <- if (preMerger) object@priceStart else object@pricePost
   if (length(start) != n || any(!is.finite(start[subset])) || any(start[subset] <= 0)) start <- object@prices
   start <- pmax(as.numeric(start[subset]), .Machine$double.eps^0.25)
+  groups <- .coord_firms(st$owner, subset)
   target <- function(p) {
-    full <- rep(NA_real_, n); full[subset] <- p; d <- .cf_ces_demand(object, full, subset)
-    m <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, g, subset)$margins[subset]
+    full <- rep(NA_real_, n); full[subset] <- p; d <- .ces_demand_from_prices(object, full, subset)
+    m <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, g, subset, groups)$margins[subset]
     st$costs[subset] / pmax(1 - m, 1e-12)
   }
-  foc <- function(x) { p <- exp(x); tg <- try(target(p), silent = TRUE); if (inherits(tg, "try-error") || any(!is.finite(tg)) || any(tg <= 0)) rep(1e6, length(p)) else log(p / tg) }
+  foc <- function(x) {
+    p <- exp(x)
+    tg <- try(target(p), silent = TRUE)
+    if (inherits(tg, "try-error") || any(!is.finite(tg)) || any(tg <= 0)) return(rep(1e6, length(p)))
+    log(p / tg)
+  }
   ctl <- object@control.equ; maxit <- as.integer(ctl$maxit %||% 500L); tol <- as.numeric(ctl$tol %||% 1e-11)
   if (!is.finite(maxit) || maxit < 20) maxit <- 500L; if (!is.finite(tol) || tol <= 0) tol <- 1e-11
-  sol <- try(nleqslv::nleqslv(log(start), foc, method = "Broyden", control = list(ftol = tol, xtol = tol, maxit = maxit)), silent = TRUE)
-  z <- if (!inherits(sol, "try-error") && is.finite(sol$termcd) && sol$termcd <= 2) sol$x else NULL
-  if (is.null(z)) {
-    bb <- try(BB::BBsolve(
-      log(start), foc, quiet = TRUE,
-      control = .coordination_solver_control(ctl)
-    ), silent = TRUE)
-    if (!inherits(bb, "try-error") && is.finite(bb$convergence) &&
-        bb$convergence == 0) z <- bb$par
-  }
-  if (is.null(z) || any(!is.finite(z))) stop("CoreFringe CES price equilibrium solver failed")
-  for (i in seq_len(8L)) { rr <- foc(z); if (all(is.finite(rr)) && max(abs(rr)) <= 1e-12) break; J <- try(numDeriv::jacobian(foc, z), silent = TRUE); dz <- if (!inherits(J, "try-error")) try(solve(J, -rr), silent = TRUE) else structure("bad", class = "try-error"); if (inherits(dz, "try-error") || any(!is.finite(dz))) break; old <- sum(rr^2); step <- 1; repeat { zn <- z + step * dz; rn <- foc(zn); if (all(is.finite(rn)) && sum(rn^2) <= old) { z <- zn; break }; step <- step / 2; if (step < 1 / 128) break } }
-  p <- exp(z); if (any(!is.finite(p)) || max(abs(foc(z)), na.rm = TRUE) > 2e-9) stop("CoreFringe CES price equilibrium residual exceeds tolerance")
-  p
+  .coord_price_root(log(start), foc, list(ftol = tol, xtol = tol, maxit = maxit),
+                    ctl, "CoreFringe CES", exp)
 }
 
 .cf_constructor <- function(kind, prices, shares, margins, ownerPre, ownerPost, corePre,
@@ -359,7 +307,8 @@ setClass(
   if (length(normIndex) != 1L || !is.na(normIndex)) stop("core-fringe requires normIndex=NA and an explicit outside good")
   if (!is.finite(insideSize) || length(insideSize) != 1L || insideSize <= 0) stop("insideSize must be positive")
   ownerPre <- .cf_ids(ownerPre, "ownerPre", n); ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
-  corePre <- .cf_ids(corePre, "corePre"); if (any(!corePre %in% unique(ownerPre))) stop("corePre contains an unknown firm ID")
+  corePre <- .cf_ids(corePre, "corePre")
+  if (any(!corePre %in% unique(ownerPre))) stop("corePre contains an unknown firm ID")
   if (corePostMissing || is.null(corePost)) {
     if (ownerPostMissing || identical(ownerPost, ownerPre)) corePost <- corePre
     else stop("corePost must be supplied when ownerPost changes the ownership partition")
@@ -367,14 +316,19 @@ setClass(
   if (any(!corePost %in% unique(ownerPost))) stop("corePost contains an unknown firm ID")
   subset <- .cf_subset(subset, n); mcDelta <- as.numeric(mcDelta)
   if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
-  priceStart <- as.numeric(priceStart); if (length(priceStart) != n || any(!is.finite(priceStart)) || any(priceStart <= 0)) stop("priceStart must be finite and positive")
+  priceStart <- as.numeric(priceStart)
+  if (length(priceStart) != n || any(!is.finite(priceStart)) || any(priceStart <= 0)) stop("priceStart must be finite and positive")
   labels <- as.character(labels); if (length(labels) != n) stop("labels must have one value per product")
-  weights <- as.numeric(weights); if (length(weights) != n || any(!is.finite(weights)) || any(weights < 0)) stop("weights must be finite and non-negative")
+  weights <- as.numeric(weights)
+  if (length(weights) != n || any(!is.finite(weights)) || any(weights < 0)) stop("weights must be finite and non-negative")
   if (kind == "logit") {
     if (length(priceOutside) != 1L || !is.finite(priceOutside) || priceOutside < 0) stop("priceOutside must be finite and non-negative")
     if (!is.null(gamma)) stop("'gamma' is only supported for demand='ces'")
     if (!is.null(alpha) && (length(alpha) != 1L || !is.finite(alpha) || alpha <= 0)) stop("'alpha' must be positive")
-    parentMargins <- if (all(is.na(margins))) .cf_logit_margins(shares, ownerPre, corePre, conduct, rep(TRUE, n), prices, if (is.null(alpha)) 1 else alpha) else margins
+    parentMargins <- if (all(is.na(margins))) {
+      .cf_logit_margins(shares, ownerPre, corePre, conduct, rep(TRUE, n), prices,
+                        if (is.null(alpha)) 1 else alpha)
+    } else margins
     result <- suppressWarnings(new("CoreFringeLogit", prices = prices, shares = shares, margins = parentMargins,
       diversion = matrix(NA_real_, n, n), normIndex = NA_real_, ownerPre = .cf_owner_matrix(ownerPre), ownerPost = .cf_owner_matrix(ownerPost),
       insideSize = insideSize, output = isTRUE(output), mcDelta = mcDelta, subset = subset, weights = weights,
@@ -382,32 +336,16 @@ setClass(
       conduct = conduct, corePre = corePre, corePost = corePost, firmOwnerPre = ownerPre, firmOwnerPost = ownerPost,
       diagnostics = list(observedMargins = margins, price_domain = price_domain),
       alphaFixed = if (is.null(alpha)) NA_real_ else as.numeric(alpha)))
-    if (length(control.slopes)) result@control.slopes <- control.slopes; if (length(control.equ)) result@control.equ <- control.equ
+    if (length(control.slopes)) result@control.slopes <- control.slopes
+    if (length(control.equ)) result@control.equ <- control.equ
     result <- antitrust::setRetention(result, revenueRetentionPre, revenueRetentionPost)
     result <- calcSlopes(result); a <- result@diagnostics$demandparam
     hp <- .cf_logit_h(shares, ownerPre, corePre, conduct, rep(TRUE, n))$h
     result@mcPre <- if (isTRUE(output)) prices * (1 - result@diagnostics$impliedMargins) else prices + hp / a
     if (any(!is.finite(result@mcPre))) stop("baseline marginal costs are not finite")
-    result@mcPost <- result@mcPre * (1 + mcDelta); if (any(!is.finite(result@mcPost[subset]) | result@mcPost[subset] <= 0)) stop("post marginal costs must be finite and positive on active products")
-    result@pricePre <- calcPrices(result, TRUE, subset = rep(TRUE, n)); result@pricePost <- calcPrices(result, FALSE, subset = subset)
-    tmp <- result; tmp@priceStart <- pmax(prices * 1.17 + .031, .Machine$double.eps^0.25); chk <- try(calcPrices(tmp, TRUE, subset = rep(TRUE, n)), silent = TRUE)
-    rel <- if (inherits(chk, "try-error")) Inf else max(abs(chk / prices - 1)); if (!is.finite(rel) || rel > 2e-7) stop("CoreFringe Logit baseline reproduction exceeds tolerance")
-    result@diagnostics$baselineReproduction <- if (inherits(chk, "try-error")) Inf else max(abs(chk - prices)); result@diagnostics$baselineReproductionRelative <- rel; result@diagnostics$baselineReproductionPrices <- if (inherits(chk, "try-error")) rep(NA_real_, n) else chk
-    result@diagnostics$solverStatus <- list(pre = "converged", post = "converged"); result@diagnostics$counterfactual <- core_fringe_residuals(result, FALSE); result@diagnostics$baseline <- core_fringe_residuals(result, TRUE)
-    result@diagnostics$maxCoreFOCResidual <- result@diagnostics$baseline$maxCoreFOCResidual
-    result@diagnostics$maxFringeFOCResidual <- result@diagnostics$baseline$maxFringeFOCResidual
-    result@diagnostics$maxCoreFOCResidualPre <- result@diagnostics$baseline$maxCoreFOCResidual
-    result@diagnostics$maxFringeFOCResidualPre <- result@diagnostics$baseline$maxFringeFOCResidual
-    result@diagnostics$residualsPre <- result@diagnostics$baseline
-    result@diagnostics$residualsPost <- result@diagnostics$counterfactual
-    result@diagnostics$activeRoles <- result@diagnostics$baseline$activeRoles
-    result@diagnostics$rolesPre <- result@diagnostics$baseline$activeRoles
-    result@diagnostics$rolesPost <- result@diagnostics$counterfactual$activeRoles
-    result@diagnostics$maxCoreFOCResiduals <- c(pre = result@diagnostics$baseline$maxCoreFOCResidual,
-                                                post = result@diagnostics$counterfactual$maxCoreFOCResidual)
-    result@diagnostics$maxFringeFOCResiduals <- c(pre = result@diagnostics$baseline$maxFringeFOCResidual,
-                                                  post = result@diagnostics$counterfactual$maxFringeFOCResidual)
-    return(result)
+    result@mcPost <- result@mcPre * (1 + mcDelta)
+    if (any(!is.finite(result@mcPost[subset]) | result@mcPost[subset] <= 0)) stop("post marginal costs must be finite and positive on active products")
+    return(.cf_finish_fit(result, "CoreFringe Logit"))
   }
   if (!isTRUE(output)) stop("CoreFringeCES currently supports output markets only")
   if (!is.null(alpha)) stop("'alpha' is only supported for demand='logit'")
@@ -421,16 +359,21 @@ setClass(
     firmOwnerPre = ownerPre, firmOwnerPost = ownerPost,
     diagnostics = list(observedMargins = margins, price_domain = price_domain),
     gammaFixed = if (is.null(gamma)) NA_real_ else as.numeric(gamma)))
-  if (length(control.slopes)) result@control.slopes <- control.slopes; if (length(control.equ)) result@control.equ <- control.equ
+  if (length(control.slopes)) result@control.slopes <- control.slopes
+  if (length(control.equ)) result@control.equ <- control.equ
   result <- antitrust::setRetention(result, revenueRetentionPre, revenueRetentionPost)
   result <- calcSlopes(result); g <- result@diagnostics$demandparam; mm <- result@diagnostics$impliedMargins
-  result@mcPre <- prices * (1 - mm); if (any(!is.finite(result@mcPre) | result@mcPre <= 0)) stop("baseline CES marginal costs must be finite and positive")
-  result@mcPost <- result@mcPre * (1 + mcDelta); if (any(!is.finite(result@mcPost[subset]) | result@mcPost[subset] <= 0)) stop("post marginal costs must be finite and positive on active products")
-  result@pricePre <- calcPrices(result, TRUE, subset = rep(TRUE, n)); result@pricePost <- calcPrices(result, FALSE, subset = subset)
-  tmp <- result; tmp@priceStart <- pmax(prices * 1.17 + .031, .Machine$double.eps^0.25); chk <- try(calcPrices(tmp, TRUE, subset = rep(TRUE, n)), silent = TRUE)
-  rel <- if (inherits(chk, "try-error")) Inf else max(abs(chk / prices - 1)); if (!is.finite(rel) || rel > 2e-7) stop("CoreFringe CES baseline reproduction exceeds tolerance")
-  result@diagnostics$baselineReproduction <- if (inherits(chk, "try-error")) Inf else max(abs(chk - prices)); result@diagnostics$baselineReproductionRelative <- rel; result@diagnostics$baselineReproductionPrices <- if (inherits(chk, "try-error")) rep(NA_real_, n) else chk
-  result@diagnostics$solverStatus <- list(pre = "converged", post = "converged"); result@diagnostics$counterfactual <- core_fringe_residuals(result, FALSE); result@diagnostics$baseline <- core_fringe_residuals(result, TRUE)
+  result@mcPre <- prices * (1 - mm)
+  if (any(!is.finite(result@mcPre) | result@mcPre <= 0)) stop("baseline CES marginal costs must be finite and positive")
+  result@mcPost <- result@mcPre * (1 + mcDelta)
+  if (any(!is.finite(result@mcPost[subset]) | result@mcPost[subset] <= 0)) stop("post marginal costs must be finite and positive on active products")
+  .cf_finish_fit(result, "CoreFringe CES")
+}
+
+.cf_finish_fit <- function(result, model) {
+  result <- .coord_fit_prices(result, model)
+  result@diagnostics$counterfactual <- core_fringe_residuals(result, FALSE)
+  result@diagnostics$baseline <- core_fringe_residuals(result, TRUE)
   result@diagnostics$maxCoreFOCResidual <- result@diagnostics$baseline$maxCoreFOCResidual
   result@diagnostics$maxFringeFOCResidual <- result@diagnostics$baseline$maxFringeFOCResidual
   result@diagnostics$maxCoreFOCResidualPre <- result@diagnostics$baseline$maxCoreFOCResidual
@@ -460,7 +403,10 @@ core_fringe <- function(prices, shares, margins = rep(NA_real_, length(prices)),
                         price_domain = NULL,
                         revenueRetentionPre = rep(1, length(prices)),
                         revenueRetentionPost = revenueRetentionPre, ...) {
-  demand <- match.arg(demand); conduct <- match.arg(conduct); ownerPostMissing <- missing(ownerPost); corePostMissing <- missing(corePost)
+  demand <- match.arg(demand)
+  conduct <- match.arg(conduct)
+  ownerPostMissing <- missing(ownerPost)
+  corePostMissing <- missing(corePost)
   if (!is.logical(output) || length(output) != 1L || is.na(output)) stop("'output' must be one logical value")
   if (is.null(priceOutside)) priceOutside <- if (demand == "ces") 1 else 0
   .cf_constructor(demand, prices, shares, margins, ownerPre, ownerPost, corePre, corePost, conduct, output,
@@ -473,51 +419,64 @@ core_fringe <- function(prices, shares, margins = rep(NA_real_, length(prices)),
 setMethod("calcSlopes", "CoreFringeLogit", function(object, ...) {
   if (.coord_mixed_retention(object, TRUE)) return(.coord_retained_slopes(object))
   h <- .cf_logit_h(object@shares, object@firmOwnerPre, object@corePre, object@conduct, rep(TRUE, length(object@shares)))$h
-  fit <- .cf_logit_calibrate(object, h, if (is.finite(object@alphaFixed)) object@alphaFixed else NULL); a <- fit$alpha; beta <- if (isTRUE(object@output)) -a else a
-  object@slopes <- list(alpha = beta, meanval = log(object@shares / (1 - sum(object@shares))) - beta * (object@prices - object@priceOutside)); names(object@slopes$meanval) <- object@labels
-  object@mktSize <- object@insideSize / sum(object@shares); object@diagnostics <- modifyList(object@diagnostics, list(demandparam = a, alpha = a, beta = beta, observedMargins = object@diagnostics$observedMargins, impliedMargins = h / (a * object@prices), residuals = object@diagnostics$observedMargins - h / (a * object@prices), usable = fit$usable, calibration = fit, fixedAlpha = is.finite(object@alphaFixed))); object
+  fit <- .cf_logit_calibrate(object, h, if (is.finite(object@alphaFixed)) object@alphaFixed else NULL)
+  a <- fit$alpha
+  beta <- if (isTRUE(object@output)) -a else a
+  meanval <- log(object@shares / (1 - sum(object@shares))) - beta * (object@prices - object@priceOutside)
+  object@slopes <- list(alpha = beta, meanval = setNames(meanval, object@labels))
+  object@mktSize <- object@insideSize / sum(object@shares)
+  implied <- h / (a * object@prices)
+  object@diagnostics <- modifyList(object@diagnostics, list(
+    demandparam = a, alpha = a, beta = beta, impliedMargins = implied,
+    residuals = object@diagnostics$observedMargins - implied,
+    usable = fit$usable, calibration = fit, fixedAlpha = is.finite(object@alphaFixed)))
+  object
 })
 
 setMethod("calcSlopes", "CoreFringeCES", function(object, ...) {
   if (.coord_mixed_retention(object, TRUE)) return(.coord_retained_slopes(object))
-  fit <- .cf_ces_calibrate(object, if (is.finite(object@gammaFixed)) object@gammaFixed else NULL); g <- fit$gamma; r0 <- 1 - sum(object@shares); h <- g - 1
-  A <- (object@shares / r0) * (object@prices / object@priceOutside)^h; names(A) <- object@labels
-  object@slopes <- list(alpha = 1 / sum(object@shares) - 1, gamma = g, meanval = A); object@mktSize <- object@insideSize / sum(object@shares)
-  mm <- .cf_ces_margins(object@shares, object@firmOwnerPre, object@corePre, object@conduct, g, rep(TRUE, length(object@shares)))$margins
-  object@diagnostics <- modifyList(object@diagnostics, list(demandparam = g, gamma = g, observedMargins = object@diagnostics$observedMargins, impliedMargins = mm, residuals = object@diagnostics$observedMargins - mm, usable = fit$usable, calibration = fit, fixedGamma = is.finite(object@gammaFixed))); object
+  fit <- .cf_ces_calibrate(object, if (is.finite(object@gammaFixed)) object@gammaFixed else NULL)
+  g <- fit$gamma
+  r0 <- 1 - sum(object@shares)
+  A <- (object@shares / r0) * (object@prices / object@priceOutside)^(g - 1)
+  object@slopes <- list(alpha = 1 / sum(object@shares) - 1, gamma = g,
+                        meanval = setNames(A, object@labels))
+  object@mktSize <- object@insideSize / sum(object@shares)
+  implied <- .cf_ces_margins(object@shares, object@firmOwnerPre, object@corePre,
+                             object@conduct, g, rep(TRUE, length(object@shares)))$margins
+  object@diagnostics <- modifyList(object@diagnostics, list(
+    demandparam = g, gamma = g, impliedMargins = implied,
+    residuals = object@diagnostics$observedMargins - implied,
+    usable = fit$usable, calibration = fit, fixedGamma = is.finite(object@gammaFixed)))
+  object
 })
 
-setMethod("calcMC", "CoreFringeLogit", function(object, preMerger = TRUE) { z <- if (preMerger) object@mcPre else object@mcPost; if (!length(z)) stop("CoreFringe marginal costs are not initialized"); names(z) <- object@labels; z })
-setMethod("calcMC", "CoreFringeCES", function(object, preMerger = TRUE) { z <- if (preMerger) object@mcPre else object@mcPost; if (!length(z)) stop("CoreFringe marginal costs are not initialized"); names(z) <- object@labels; z })
+.cf_costs <- function(object, preMerger = TRUE) {
+  costs <- if (preMerger) object@mcPre else object@mcPost
+  if (!length(costs)) stop("CoreFringe marginal costs are not initialized")
+  setNames(costs, object@labels)
+}
+setMethod("calcMC", "CoreFringeLogit", .cf_costs)
+setMethod("calcMC", "CoreFringeCES", .cf_costs)
 
 setMethod("calcMargins", "CoreFringeLogit", function(object, preMerger = TRUE, level = FALSE) {
   if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
   st <- .cf_state(object, preMerger)
-  d <- .cf_logit_shares(object, st$prices, st$subset)
+  d <- .coord_logit_shares(object, st$prices, st$subset)
   a <- abs(object@slopes$alpha)
   h <- .cf_logit_h(d, st$owner, st$core, object@conduct, st$subset)$h
   dollar <- h / a
-  out <- if (level) dollar else {
-    ans <- rep(NA_real_, length(st$prices))
-    ok <- st$subset & is.finite(st$prices) & st$prices != 0
-    ans[ok] <- dollar[ok] / st$prices[ok]
-    ans
-  }
-  out[!st$subset] <- NA_real_
-  names(out) <- object@labels
-  if (.coordination_real_object(object) ||
-      any(st$prices[st$subset] <= 0)) {
-    attr(out, "diagnostics") <- list(
-      normalized_undefined_zero = st$subset & st$prices == 0,
-      signed_negative_price = st$subset & st$prices < 0,
-      dollar_margin = dollar
-    )
-  }
-  out
+  .coord_logit_margins(object, st, dollar, level)
 })
 setMethod("calcMargins", "CoreFringeCES", function(object, preMerger = TRUE, level = FALSE) {
   if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
-  st <- .cf_state(object, preMerger); d <- .cf_ces_demand(object, st$prices, st$subset); out <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, object@slopes$gamma, st$subset)$margins; out[!st$subset] <- NA_real_; if (level) out <- out * st$prices; names(out) <- object@labels; out
+  st <- .cf_state(object, preMerger)
+  d <- .ces_demand_from_prices(object, st$prices, st$subset)
+  out <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, object@slopes$gamma, st$subset)$margins
+  out[!st$subset] <- NA_real_
+  if (level) out <- out * st$prices
+  names(out) <- object@labels
+  out
 })
 
 setMethod("calcShares", "CoreFringeLogit", function(object, preMerger = TRUE,
@@ -621,7 +580,12 @@ core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
       activeRoles = .cf_roles(st$owner, st$core, st$subset), status = "evaluated"))
   }
   if (methods::is(object, "CoreFringeLogit")) {
-    s <- .cf_logit_shares(object, full, st$subset); z <- .cf_logit_h(s, st$owner, st$core, object@conduct, st$subset); a <- abs(object@slopes$alpha); sig <- if (isTRUE(object@output)) 1 else -1; mu <- full - st$costs; raw <- rep(NA_real_, n)
+    s <- .coord_logit_shares(object, full, st$subset)
+    z <- .cf_logit_h(s, st$owner, st$core, object@conduct, st$subset)
+    a <- abs(object@slopes$alpha)
+    sig <- if (isTRUE(object@output)) 1 else -1
+    mu <- full - st$costs
+    raw <- rep(NA_real_, n)
     if (object@conduct == "bertrand") for (f in unique(st$owner[st$subset])) {
       ix <- which(st$subset & st$owner == f)
       if (f %in% st$core) {
@@ -635,7 +599,9 @@ core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
       }
     } else raw[st$subset] <- sig * (mu[st$subset] - sig * z$h[st$subset] / a)
   } else {
-    d <- .cf_ces_demand(object, full, st$subset); z <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, object@slopes$gamma, st$subset); raw <- full - st$costs - full * z$margins
+    d <- .ces_demand_from_prices(object, full, st$subset)
+    z <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, object@slopes$gamma, st$subset)
+    raw <- full - st$costs - full * z$margins
   }
   core <- raw[st$coreProducts]; fringe <- raw[st$fringeProducts]; all <- raw[which(st$subset)]
   names(core) <- object@labels[st$coreProducts]; names(fringe) <- object@labels[st$fringeProducts]
@@ -669,11 +635,40 @@ core_fringe_simulate <- function(object, ownerPost = object@firmOwnerPost, coreP
     ownerPost <- .coord_ownership(ownerPost, object@labels, .coord_chain_subset(object, TRUE),
                                  object@firmOwnerPost)
   }
-  n <- length(object@shares); ownerSame <- identical(as.character(ownerPost), object@firmOwnerPost); ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
-  if (is.null(corePost)) { if (!ownerSame) stop("corePost must be supplied when ownerPost changes the ownership partition"); corePost <- object@corePost } else corePost <- .cf_ids(corePost, "corePost")
+  n <- length(object@shares)
+  ownerSame <- identical(as.character(ownerPost), object@firmOwnerPost)
+  ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
+  if (is.null(corePost)) {
+    if (!ownerSame) stop("corePost must be supplied when ownerPost changes the ownership partition")
+    corePost <- object@corePost
+  } else corePost <- .cf_ids(corePost, "corePost")
   if (any(!corePost %in% unique(ownerPost))) stop("corePost contains an unknown firm ID")
-  subset <- .cf_subset(subset, n); mcDelta <- as.numeric(mcDelta); if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
-  out <- object; out@firmOwnerPost <- ownerPost; out@corePost <- corePost; out@ownerPost <- .cf_owner_matrix(ownerPost); out@subset <- subset; out@mcDelta <- mcDelta; out@mcPost <- object@mcPre * (1 + mcDelta)
+  subset <- .cf_subset(subset, n)
+  mcDelta <- as.numeric(mcDelta)
+  if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
+  out <- object
+  out@firmOwnerPost <- ownerPost
+  out@corePost <- corePost
+  out@ownerPost <- .cf_owner_matrix(ownerPost)
+  out@subset <- subset
+  out@mcDelta <- mcDelta
+  out@mcPost <- object@mcPre * (1 + mcDelta)
   if (any(!is.finite(out@mcPost[subset]) | out@mcPost[subset] <= 0)) stop("post marginal costs must be finite and positive on active products")
-  out@pricePost <- calcPrices(out, FALSE, subset = subset); out@diagnostics$ownerPost <- ownerPost; out@diagnostics$corePost <- corePost; out@diagnostics$mcDelta <- mcDelta; out@diagnostics$subset <- subset; out@diagnostics$solverStatus$post <- "converged"; out@diagnostics$counterfactual <- core_fringe_residuals(out, FALSE); out@diagnostics$residualsPost <- out@diagnostics$counterfactual; out@diagnostics$impliedMarginsPost <- calcMargins(out, FALSE); out@diagnostics$rolesPost <- out@diagnostics$counterfactual$activeRoles; out@diagnostics$activeRoles <- out@diagnostics$rolesPost; out@diagnostics$maxCoreFOCResidualPost <- out@diagnostics$counterfactual$maxCoreFOCResidual; out@diagnostics$maxFringeFOCResidualPost <- out@diagnostics$counterfactual$maxFringeFOCResidual; out@diagnostics$maxCoreFOCResiduals <- c(pre = out@diagnostics$maxCoreFOCResidualPre, post = out@diagnostics$maxCoreFOCResidualPost); out@diagnostics$maxFringeFOCResiduals <- c(pre = out@diagnostics$maxFringeFOCResidualPre, post = out@diagnostics$maxFringeFOCResidualPost); out
+  out@pricePost <- calcPrices(out, FALSE, subset = subset)
+  d <- out@diagnostics
+  d$ownerPost <- ownerPost
+  d$corePost <- corePost
+  d$mcDelta <- mcDelta
+  d$subset <- subset
+  d$solverStatus$post <- "converged"
+  d$counterfactual <- core_fringe_residuals(out, FALSE)
+  d$residualsPost <- d$counterfactual
+  d$impliedMarginsPost <- calcMargins(out, FALSE)
+  d$rolesPost <- d$activeRoles <- d$counterfactual$activeRoles
+  d$maxCoreFOCResidualPost <- d$counterfactual$maxCoreFOCResidual
+  d$maxFringeFOCResidualPost <- d$counterfactual$maxFringeFOCResidual
+  d$maxCoreFOCResiduals <- c(pre = d$maxCoreFOCResidualPre, post = d$maxCoreFOCResidualPost)
+  d$maxFringeFOCResiduals <- c(pre = d$maxFringeFOCResidualPre, post = d$maxFringeFOCResidualPost)
+  out@diagnostics <- d
+  out
 }
