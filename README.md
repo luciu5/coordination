@@ -60,7 +60,7 @@ round(100 * antitrust::calcPriceDelta(merger), 2)
 A raises its two prices by 8.34% and 9.10%. C and D sell more at unchanged
 prices because their costs and atomistic Logit markups stay fixed. Under
 simultaneous Bertrand pricing, the same rivals raise prices by 0.81% and
-0.93%. The [role-games guide](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd)
+0.93%. The [role-games guide](vignettes/role-games.Rmd)
 compares the four games and checks their pricing conditions.
 
 ## Task guides
@@ -72,9 +72,9 @@ require a document builder.
 
 | Question | Guide |
 | --- | --- |
-| What do prices and margins identify about leadership? | [Prices, timing and identification](https://github.com/luciu5/coordination/blob/main/vignettes/price-leadership.Rmd) |
-| Can participating firms sustain coordination? | [Grim Trigger](https://github.com/luciu5/coordination/blob/main/vignettes/grim-trigger.Rmd) |
-| How do leader/core roles affect an ownership scenario? | [Noncooperative roles](https://github.com/luciu5/coordination/blob/main/vignettes/role-games.Rmd) |
+| What do prices and margins identify about leadership? | [Prices, timing and identification](vignettes/price-leadership.Rmd) |
+| Can participating firms sustain coordination? | [Grim Trigger](vignettes/grim-trigger.Rmd) |
+| How do leader/core roles affect an ownership scenario? | [Noncooperative roles](vignettes/role-games.Rmd) |
 
 ## Model-specific notes
 
