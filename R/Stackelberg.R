@@ -208,7 +208,7 @@ setClass(
 #' @param priceStart Positive starting prices for equilibrium solvers.
 #' @param labels Product labels.
 #' @param weights Nonnegative calibration weights.
-#' @param alpha Optional positive absolute Logit price coefficient.
+#' @param alpha Positive magnitude. A signed output slope of -1.5 requires 1.5 here.
 #' @param gamma Optional CES elasticity, which must exceed one.
 #' @param price_domain Input Logit Bertrand and Cournot default to finite real counterfactual rates.
 #'   Set \code{price_domain = "positive"} to require positive rates.
@@ -315,7 +315,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   } else {
     model <- "StackelbergLogit"
     if (!is.null(gamma)) stop("'gamma' is reserved for CES and is unsupported with demand='logit'")
-    if (!is.null(alpha) && (length(alpha) != 1L || !is.finite(alpha) || alpha <= 0)) stop("'alpha' must be a positive absolute Logit coefficient")
+    .validate_role_alpha(alpha)
 
     hPre <- .sk_h(shares, ownerPre, leadersPre, conduct, rep(TRUE, n))
     impliedPlaceholder <- .sk_margin_from_h(hPre, prices, if (is.null(alpha)) 1 else alpha)
@@ -423,4 +423,12 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
   out@diagnostics$counterfactual <- out@diagnostics$residualsPost
   out@diagnostics$solverStatus$post <- "converged"
   .sk_implicit_diagnostic(out, FALSE)
+}
+
+
+.validate_role_alpha <- function(alpha) {
+  if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L ||
+                          !is.finite(alpha) || alpha <= 0)) {
+    stop("'alpha' must be a positive Logit magnitude. For a signed output slope of -1.5, supply alpha = 1.5. The output argument determines the sign.")
+  }
 }

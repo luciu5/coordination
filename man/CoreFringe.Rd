@@ -73,7 +73,9 @@ core_fringe_residuals(object, preMerger = TRUE, prices = NULL)
   \item{priceStart}{Positive starting prices for equilibrium solving.}
   \item{labels}{Product labels.}
   \item{weights}{Nonnegative weights for margin calibration.}
-  \item{alpha}{Optional positive absolute Logit price coefficient.}
+  \item{alpha}{Optional positive Logit magnitude. A signed output coefficient of
+  -1.5 requires \code{alpha = 1.5}. The model uses a negative signed slope for
+  output demand and a positive slope for input supply. Omit to fit from margins.}
   \item{gamma}{Optional CES elasticity greater than one.}
   \item{price_domain}{Input Logit Bertrand and Cournot default to finite real counterfactual rates.
 Set \code{price_domain = "positive"} to require positive rates.

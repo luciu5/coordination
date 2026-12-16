@@ -76,7 +76,9 @@ stackelberg_simulate(object,
   \item{subset}{Products active in the post state.}
   \item{priceStart}{Positive starting prices for equilibrium solving.}
   \item{labels}{Product labels.}
-  \item{alpha}{Optional positive absolute Logit price coefficient.}
+  \item{alpha}{Optional positive Logit magnitude. A signed output coefficient of
+  -1.5 requires \code{alpha = 1.5}. The model uses a negative signed slope for
+  output demand and a positive slope for input supply. Omit to fit from margins.}
   \item{gamma}{Optional CES elasticity, strictly greater than one. If omitted,
     it is calibrated from all usable positive observed margins.}
   \item{price_domain}{Input Logit Bertrand and Cournot default to finite real counterfactual rates.

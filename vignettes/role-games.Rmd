@@ -33,6 +33,13 @@ Use `coordination::stackelberg()` for the firm-role game. The function
 Ownership and role arguments below are **firm IDs**. Unconditional quantity
 shares sum to .80, with a .20 outside share and `normIndex = NA`.
 
+For fixed Logit slopes, both role games take a positive magnitude. For
+example, a signed output coefficient of -1.5 in `antitrust` or
+`ple_equilibrium()` corresponds to `alpha = 1.5` here. The role game
+uses a negative slope for output demand and a positive slope for input
+supply. Check the market side before transferring a coefficient.
+Omit `alpha` to estimate the magnitude from margins, as below.
+
 ```{r stackelberg-scenario}
 library(antitrust)
 library(coordination)

@@ -324,7 +324,7 @@ setClass(
   if (kind == "logit") {
     if (length(priceOutside) != 1L || !is.finite(priceOutside) || priceOutside < 0) stop("priceOutside must be finite and non-negative")
     if (!is.null(gamma)) stop("'gamma' is only supported for demand='ces'")
-    if (!is.null(alpha) && (length(alpha) != 1L || !is.finite(alpha) || alpha <= 0)) stop("'alpha' must be positive")
+    .validate_role_alpha(alpha)
     parentMargins <- if (all(is.na(margins))) {
       .cf_logit_margins(shares, ownerPre, corePre, conduct, rep(TRUE, n), prices,
                         if (is.null(alpha)) 1 else alpha)
