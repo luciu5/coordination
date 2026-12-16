@@ -1,5 +1,7 @@
 # coordination 0.1.1
 
+- Use role_spec() with calibrate_model() for Stackelberg and core-fringe baselines. The original one-step constructors remain available.
+
 - Explain the positive Logit magnitude in both role games and reject invalid fixed coefficients with a conversion example.
 - Full Stackelberg equilibrium checks compare implicit prices and follower
   responses on demand, including on counterfactual paths.

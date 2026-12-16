@@ -30,6 +30,7 @@ BugReports: https://github.com/luciu5/coordination/issues
 License: CC0
 LazyLoad: yes
 Collate:
+    'ModelConstruction.R'
     'CoreFringe.R'
     'Demand.R'
     'Stackelberg.R'

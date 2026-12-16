@@ -28,7 +28,9 @@ unit and inside quantity per period.
 
 ## A leader and its followers
 
-Use `coordination::stackelberg()` for the firm-role game. The function
+Choose the firm-role game with `coordination::role_spec()` and pass its
+specification to the shared `calibrate_model()`. The original
+`coordination::stackelberg()` constructor also works. The function
 `antitrust::stackelberg()` models a homogeneous-product quantity game.
 Ownership and role arguments below are **firm IDs**. Unconditional quantity
 shares sum to .80, with a .20 outside share and `normIndex = NA`.
@@ -48,9 +50,10 @@ shares <- c(.25, .20, .18, .17)
 margins <- c(.40, .38, .35, .25)
 owner <- c("A", "B", "C", "D")
 product_labels <- c("Prod1", "Prod2", "Prod3", "Prod4")
-leader_fit <- coordination::stackelberg(prices = prices, shares = shares,
+leader_spec <- coordination::role_spec("stackelberg", conduct = "bertrand")
+leader_fit <- coordination::calibrate_model(leader_spec, prices = prices, shares = shares,
   margins = margins, ownerPre = owner, leadersPre = "A", labels = product_labels,
-  conduct = "bertrand", insideSize = 1000)
+  insideSize = 1000)
 leader_merger <- coordination::stackelberg_simulate(leader_fit,
   ownerPost = c("A", "A", "C", "D"), leadersPost = "A")
 knitr::kable(data.frame(product = product_labels,
@@ -67,13 +70,14 @@ for the other firms because their responses are part of the sequential solution.
 ## A simultaneous core and atomistic fringe
 
 The next baseline has A and B in the strategic core. Its merger creates one
-core firm; C and D remain fringe. With the one-step constructor below,
+core firm; C and D remain fringe. When simulating the merger,
 supply the post-core IDs explicitly when changing ownership.
 
 ```{r core-fringe-scenario}
-core_fit <- coordination::core_fringe(prices = prices, shares = shares,
+core_spec <- coordination::role_spec("core_fringe", conduct = "bertrand")
+core_fit <- coordination::calibrate_model(core_spec, prices = prices, shares = shares,
   margins = margins, ownerPre = owner, corePre = c("A", "B"), labels = product_labels,
-  conduct = "bertrand", insideSize = 1000)
+  insideSize = 1000)
 core_merger <- coordination::core_fringe_simulate(core_fit,
   ownerPost = c("A", "A", "C", "D"), corePost = "A")
 knitr::kable(data.frame(product = product_labels,

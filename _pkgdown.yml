@@ -56,4 +56,5 @@ reference:
   contents:
   - coordination-package
   - supportedModels
+  - role_spec
   - coordination-checks
