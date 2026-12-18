@@ -1,5 +1,6 @@
 # coordination 0.1.1
 
+- Distinguish role simulation, incentive checks and full verification in the model registry.
 - Use role_spec() with calibrate_model() for Stackelberg and core-fringe baselines. The original one-step constructors remain available.
 
 - Explain the positive Logit magnitude in both role games and reject invalid fixed coefficients with a conversion example.

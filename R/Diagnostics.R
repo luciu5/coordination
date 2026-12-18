@@ -4,6 +4,15 @@
 #' @return One row per demand, conduct and interface. Ownership, cost and
 #'   exit flags describe changes accepted directly by that interface.
 #'   For Grim Trigger first simulate the underlying Bertrand market.
+#'   The logical columns \code{path}, \code{ownership}, \code{costs},
+#'   \code{entry}, \code{exit}, \code{quality}, \code{tariff} and \code{quota}
+#'   indicate support for sequential scenarios and individual changes.
+#'   \code{welfare} indicates consumer compensating variation for a solved
+#'   scenario with suitable inputs. Flags do not guarantee every combination.
+#'   \code{validation} identifies the main economic condition checked by
+#'   \code{checkEquilibrium()}. \code{full_check} names the extra test for
+#'   eligible cases or \code{none}. Neither column certifies a particular solution.
+#'   Here \code{simulate} denotes shared simulation for role games. Repeated-game incentives use separate interfaces.
 #' @examples
 #' coordination::supportedModels()
 #' @export
@@ -22,6 +31,13 @@ supportedModels <- function() {
   m$alm <- m$conduct == "grim_trigger" & m$demand %in% c("logit", "logit_nests", "ces")
   m$path <- m$interface %in% c("stackelberg", "core_fringe")
   m$ownership <- m$costs <- m$exit <- m$path | m$interface %in% c("ple", "ple.blp")
+  m$simulate <- m$path
+  m$entry <- m$quality <- m$tariff <- m$quota <- FALSE
+  m$welfare <- m$path
+  m$validation <- ifelse(m$path, "role_stationarity",
+    ifelse(m$conduct == "grim_trigger", "incentive_slack", "pricing_and_incentives"))
+  m$full_check <- ifelse(m$interface == "stackelberg", "follower_response",
+    ifelse(m$conduct == "price_leadership", "leader_optimum", "none"))
   m$diagnostics <- ifelse(m$path, "role residuals",
     ifelse(m$conduct == "grim_trigger", "portfolio incentives", "pricing and incentives"))
   m
@@ -151,7 +167,10 @@ setMethod("checkEquilibrium", "CoordinationRoleModel",
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "CounterfactualPath",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
-    if (!methods::is(object@initial, "CoordinationRoleModel")) return(callNextMethod())
+    # A policy path can start at a role model but store tariff fits.
+    native <- function(x) methods::is(x, "CoordinationRoleModel")
+    if (!native(object@initial) || !all(vapply(object@results, native, logical(1))))
+      return(callNextMethod())
     level <- match.arg(level)
     steps <- lapply(seq_along(object@results), function(i)
       .role_checks(object@results[[i]], FALSE, paste0("step_", i), tolerance, level))

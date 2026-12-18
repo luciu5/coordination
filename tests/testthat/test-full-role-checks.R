@@ -114,3 +114,11 @@ test_that("inverse demand can diagnose a root outside the positive rate domain",
   expect_error(stackelberg_simulate(x, mcDelta = rep(-.999, 3)),
                class = "coordination_domain_obstruction")
 })
+
+test_that("role paths and repeated-game incentive checks are distinct capabilities", {
+  m <- coordination::supportedModels()
+  expect_identical(m$path, m$validation == "role_stationarity")
+  expect_identical(m$full_check == "follower_response", m$interface == "stackelberg")
+  expect_true(all(m$validation[m$conduct == "grim_trigger"] == "incentive_slack"))
+  expect_false(any(m$entry | m$tariff | m$quota))
+})
