@@ -7,6 +7,7 @@ test_that("Stackelberg Logit calibrates audited Bertrand equations", {
     leadersPre = "A", insideSize = 1000
   )
   expect_s4_class(fit, "StackelbergLogit")
+  expect_equal(compare(fit, outcomes = "quantity")$post, sum(calcQuantities(fit, FALSE)))
   expect_true(isTRUE(methods::is(fit, "Logit")))
   expect_equal(unname(fit@pricePre), unname(fit@prices), tolerance = 1e-7)
   expect_lt(stackelberg_residuals(fit)$max, 1e-6)

@@ -39,6 +39,7 @@ articles:
 reference:
 - title: Price leadership
   contents:
+  - compare
   - PriceLeadership-Functions
   - ple_equilibrium
   - leadership-results

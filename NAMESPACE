@@ -80,3 +80,8 @@ importFrom(antitrust,specify_model)
 export(specify_model)
 S3method(specify_model,coordination_role_spec)
 export(role_spec)
+
+export(compare)
+importFrom(antitrust,compare)
+importFrom(antitrust,comparison_data)
+exportMethods(comparison_data)
