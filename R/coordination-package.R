@@ -1,4 +1,8 @@
-#' Coordinated effects and strategic conduct in merger analysis
+#' Counterfactual Analysis of Collusion, Price Leadership, and Strategic Conduct
+#'
+#' Assess whether a merger changes the incentive to deviate from coordinated
+#' pricing. For noncooperative counterfactuals, distinguish firms that move
+#' sequentially from strategic firms facing a competitive fringe.
 #'
 #' Use \code{\link{ple}} for observed margins or \code{\link{ple_equilibrium}}
 #' for known costs and demand. Evaluate repeated-game sustainability with

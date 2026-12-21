@@ -1,9 +1,12 @@
 # coordination
 
-The package models how mergers change pricing incentives when firms can
-coordinate repeatedly, move sequentially or compete against an atomistic
-fringe. Demand, costs and ownership conventions build on the R package
-**antitrust**.
+Would a merger make collusion easier to sustain? Would the same merger
+raise prices if one firm moved first and its rivals followed?
+
+`coordination` builds on [antitrust](https://github.com/luciu5/antitrust)
+to study these counterfactuals. Compare the incentives to follow a price
+leader or to deviate from a collusive agreement. For noncooperative markets,
+model firms that move in sequence or face a competitive fringe.
 
 [Release notes](NEWS.md) · [Report a bug](https://github.com/luciu5/coordination/issues/new?template=bug_report.yml)
 

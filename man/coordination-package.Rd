@@ -4,16 +4,20 @@
 \name{coordination-package}
 \alias{coordination}
 \alias{coordination-package}
-\title{Coordinated effects and strategic conduct in merger analysis}
+\title{Counterfactual Analysis of Collusion, Price Leadership, and Strategic Conduct}
 \description{
+Assess whether a merger changes the incentive to deviate from coordinated
+pricing. For noncooperative counterfactuals, distinguish firms that move
+sequentially from strategic firms facing a competitive fringe.
+}
+\details{
 Use \code{\link{ple}} for observed margins or \code{\link{ple_equilibrium}}
 for known costs and demand. Evaluate repeated-game sustainability with
 \code{\link{calcProducerSurplusGrimTrigger}} on a static Bertrand fit.
 Use \code{\link{stackelberg}} for strategic followers or
 \code{\link{core_fringe}} for an atomistic fringe. The role games support
 \link[=coordination-counterfactuals]{counterfactual paths}.
-}
-\details{
+
 Choose a model with \code{\link{supportedModels}()} and read the
 introductory guide with \code{vignette("coordination", package = "coordination")}.
 Use \code{\link{checkEquilibrium}()} on a result or complete payoff table.
