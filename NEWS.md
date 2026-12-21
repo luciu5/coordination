@@ -1,3 +1,7 @@
+# coordination 0.1.1.9002
+
+- Consolidate ownership validation and check comparisons under mixed revenue retention.
+
 # coordination 0.1.1.9001
 
 - Add `compare()` for final predictions and within-model counterfactual changes.
