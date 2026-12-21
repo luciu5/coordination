@@ -11,9 +11,14 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
-Grim Trigger asks whether firms earn more by continuing to coordinate or by
-deviating once and facing Bertrand competition thereafter. A higher discount
-factor gives future profits more weight.
+A and B coordinate prices on two products. If B buys a third firm's
+product, will it still prefer to honor the agreement? Does the answer
+change if the agreement covers both firms' entire portfolios?
+
+Under Grim Trigger, a firm that undercuts its rival gains for one period
+and faces Bertrand competition thereafter. We compare the minimum
+discount factor each firm needs to sustain cooperation before and
+after the acquisition. A higher factor gives future profits more weight.
 
 ## Fit a Bertrand market and simulate the merger
 

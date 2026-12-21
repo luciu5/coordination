@@ -14,10 +14,14 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
-How does an ownership change interact with firms' roles? This guide compares
-sequential Stackelberg leadership with a simultaneous core-fringe game. Both
-models are noncooperative. The illustrative Logit inputs use currency per
-unit and inside quantity per period.
+If A acquires B, will rivals C and D raise their prices or simply sell
+more? We fit the same four products under simultaneous pricing,
+Stackelberg leadership and competition between a strategic core and
+an atomistic fringe. Each game gives its own baseline for measuring
+the merger's effects. We then follow the acquisition with a cost cut.
+
+These games require no agreement among firms. The Logit examples use
+prices in currency per unit and inside quantity per period.
 
 | Game | Strategic choices |
 |---|---|

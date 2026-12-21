@@ -14,6 +14,12 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
+Can a merger that cuts one firm's costs lead its rival to charge more?
+When two followers merge, their incentive to undercut a price leader
+changes. We compare prices before and after the merger under ordinary
+Bertrand competition and under price leadership, then vary the cost
+saving to see how it affects the markup the leader can sustain.
+
 ## When the leader wants a higher price than its followers will sustain
 
 Section 2.2 of Mansley, Miller, Sheu and Weinberg's [*A Price Leadership Model for Merger Analysis*](https://doi.org/10.1016/j.ijindorg.2023.102975)

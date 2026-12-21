@@ -11,9 +11,13 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 ```
 
-A buys B. The merger can raise A's prices and make a pricing agreement
-between **C and D** sustainable, even though neither rival changes hands.
-We use one `antitrust` simulation to examine both effects.
+Could A's acquisition of B make it profitable for **C and D** to
+maintain a pricing agreement? Neither rival changes hands, yet the
+merger changes what each stands to gain by undercutting the other.
+
+We first compare prices under separate and common ownership when firms
+set prices simultaneously under Bertrand competition. We then use those two
+equilibria to see how patient C and D must be to sustain coordination.
 
 ## Choose a game
 
