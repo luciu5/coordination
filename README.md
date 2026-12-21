@@ -9,21 +9,24 @@ fringe. Demand, costs and ownership conventions build on the R package
 
 Start with [Leadership, coordination and merger effects](vignettes/coordination.Rmd) to choose a game. Run `coordination::supportedModels()` for a table of interfaces and supported changes.
 
-## Development installation
+## Installation
 
-With Pandoc available (included with RStudio), run this once in a fresh R
-session. The last install rebuilds the guides even if that revision is already installed. Use antitrust 1.0.1 or later.
+In a fresh R session, install from [R-universe](https://oligopod.r-universe.dev/packages).
 
 ```r
-install.packages(c("remotes", "knitr", "rmarkdown"))
-remotes::install_github("luciu5/antitrust", upgrade = "never")
-remotes::install_github("luciu5/coordination", build_vignettes = TRUE,
-                        force = TRUE, upgrade = "never")
-browseVignettes("coordination")
+install.packages("coordination", repos = c(
+  oligopod = "https://oligopod.r-universe.dev",
+  CRAN = "https://cloud.r-project.org"
+))
 ```
 
-For an installation without guides, omit `build_vignettes = TRUE` and
-`force = TRUE`. Pandoc is then optional.
+For GitHub development builds, use the [shared installer](https://github.com/oligopod/ioverse).
+It builds guides with Pandoc by default. Set `build_vignettes = FALSE` to skip them.
+
+```r
+source("https://raw.githubusercontent.com/oligopod/ioverse/main/tools/install_ioverse.R")
+install_ioverse("coordination")
+```
 
 ## Choose a workflow
 
@@ -66,7 +69,7 @@ compares the four games and checks their pricing conditions.
 ## Task guides
 
 Coordination's source guides are linked below. The
-[antitrust R-universe page](https://luciu5.r-universe.dev/antitrust) provides
+[antitrust R-universe page](https://oligopod.r-universe.dev/antitrust) provides
 rendered guides for the shared dependency. An ordinary installation does not
 require a document builder.
 
