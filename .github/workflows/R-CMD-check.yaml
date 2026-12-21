@@ -124,16 +124,15 @@ jobs:
           R CMD INSTALL --no-multiarch "$checkout_dir"
           line="antitrust installed from verified checkout SHA: $checked_out_sha"
           echo "$line" | tee -a "$RUNNER_TEMP/dependency-shas.txt" >> "$GITHUB_STEP_SUMMARY"
-          Rscript --vanilla - "$checkout_dir" "$RELEASE_PIN_BUILD" <<'RSCRIPT'
-          args <- commandArgs(trailingOnly = TRUE)
-          expected <- unname(read.dcf(file.path(args[[1L]], "DESCRIPTION"))[1L, "Version"])
-          actual <- as.character(utils::packageVersion("antitrust"))
-          stopifnot(identical(actual, expected))
-          if (identical(args[[2L]], "true")) {
-            stopifnot(utils::packageVersion("antitrust") >= "0.99.43")
-          }
-          cat("antitrust DCF/installed version:", expected, actual, "\n")
-          RSCRIPT
+
+      - name: Verify antitrust version and required exports
+        uses: oligopod/ioverse/.github/actions/verify-dependency@7bf724fdcb82620c3696a794c95bbbb519dfb4b6
+        with:
+          package: antitrust
+          description: DESCRIPTION
+          source: ${{ runner.temp }}/dependency-antitrust
+          sha: ${{ steps.antitrust.outputs.sha }}
+          exports: compare,comparison_data,comparison_bertrand,checkEquilibrium,getRetention
 
       - name: Check package
         run: |

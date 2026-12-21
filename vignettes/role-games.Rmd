@@ -16,8 +16,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 
 How does an ownership change interact with firms' roles? This guide compares
 sequential Stackelberg leadership with a simultaneous core-fringe game. Both
-models are noncooperative. Use **coordination 0.1.1** and
-**antitrust >= 1.0.1**. The illustrative Logit inputs use currency per
+models are noncooperative. The illustrative Logit inputs use currency per
 unit and inside quantity per period.
 
 | Game | Strategic choices |

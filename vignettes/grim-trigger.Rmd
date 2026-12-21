@@ -13,8 +13,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
 
 Grim Trigger asks whether firms earn more by continuing to coordinate or by
 deviating once and facing Bertrand competition thereafter. A higher discount
-factor gives future profits more weight. Use **coordination 0.1.1** and
-**antitrust >= 1.0.1**.
+factor gives future profits more weight.
 
 ## Fit a Bertrand market and simulate the merger
 

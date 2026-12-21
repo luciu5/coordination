@@ -16,17 +16,8 @@ setClass(
                         firmOwnerPost = character(), diagnostics = list(),
                         alphaFixed = NA_real_),
   validity = function(object) {
-    n <- length(object@shares)
-    if (length(object@conduct) != 1L || !object@conduct %in% c("bertrand", "cournot"))
-      return("'conduct' must be 'bertrand' or 'cournot'")
-    if (length(object@firmOwnerPre) != n || length(object@firmOwnerPost) != n)
-      return("ownership vectors must have one ID per product")
-    if (anyNA(object@firmOwnerPre) || anyNA(object@firmOwnerPost) ||
-        any(!nzchar(object@firmOwnerPre)) || any(!nzchar(object@firmOwnerPost)))
-      return("firm ownership IDs must be non-missing and non-empty")
-    if (any(!object@corePre %in% unique(object@firmOwnerPre)) ||
-        any(!object@corePost %in% unique(object@firmOwnerPost)))
-      return("core IDs must occur in the corresponding ownership vector")
+    valid <- .coord_role_validity(object, object@corePre, object@corePost, "core")
+    if (!isTRUE(valid)) return(valid)
     if (length(object@alphaFixed) != 1L ||
         (!is.na(object@alphaFixed) && (!is.finite(object@alphaFixed) || object@alphaFixed <= 0)))
       return("'alphaFixed' must be a positive scalar or NA before calibration")
@@ -48,18 +39,9 @@ setClass(
                         firmOwnerPost = character(), diagnostics = list(),
                         gammaFixed = NA_real_),
   validity = function(object) {
-    n <- length(object@shares)
-    if (length(object@conduct) != 1L || !object@conduct %in% c("bertrand", "cournot"))
-      return("'conduct' must be 'bertrand' or 'cournot'")
+    valid <- .coord_role_validity(object, object@corePre, object@corePost, "core")
+    if (!isTRUE(valid)) return(valid)
     if (!isTRUE(object@output)) return("CoreFringeCES currently supports output markets only")
-    if (length(object@firmOwnerPre) != n || length(object@firmOwnerPost) != n)
-      return("ownership vectors must have one ID per product")
-    if (anyNA(object@firmOwnerPre) || anyNA(object@firmOwnerPost) ||
-        any(!nzchar(object@firmOwnerPre)) || any(!nzchar(object@firmOwnerPost)))
-      return("firm ownership IDs must be non-missing and non-empty")
-    if (any(!object@corePre %in% unique(object@firmOwnerPre)) ||
-        any(!object@corePost %in% unique(object@firmOwnerPost)))
-      return("core IDs must occur in the corresponding ownership vector")
     if (length(object@gammaFixed) != 1L ||
         (!is.na(object@gammaFixed) && (!is.finite(object@gammaFixed) || object@gammaFixed <= 1)))
       return("'gammaFixed' must be greater than one or NA before calibration")
@@ -69,29 +51,10 @@ setClass(
   }
 )
 
-.cf_ids <- function(x, name, n = NULL) {
-  if (is.null(x)) return(character())
-  if (is.matrix(x) || is.array(x) || !is.atomic(x) || is.list(x) ||
-      (length(x) && anyNA(x))) stop("'", name, "' must be a non-missing ID vector")
-  if (!is.null(n) && length(x) != n) stop("'", name, "' must have length ", n)
-  as.character(x)
-}
-
-.cf_owner_matrix <- function(ids) {
-  z <- outer(ids, ids, FUN = "==") * 1
-  dimnames(z) <- list(ids, ids)
-  z
-}
-
 .cf_subset <- function(subset, n) {
   if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset))
     stop("subset must be a logical vector with at least one TRUE and no NA values")
   subset
-}
-
-.cf_stop_matrix <- function(x, name) {
-  if (is.matrix(x) || is.array(x))
-    stop("'", name, "' matrix controls are unsupported; supply a named list of scalar controls")
 }
 
 .cf_roles <- function(owner, core, subset) {
@@ -301,18 +264,18 @@ setClass(
     price_domain, kind, output, conduct
   )
   if (length(dots)) stop("unsupported core-fringe arguments: ", paste(names(dots), collapse = ", "))
-  .cf_stop_matrix(control.slopes, "control.slopes")
-  .cf_stop_matrix(control.equ, "control.equ")
+  .coord_stop_matrix(control.slopes, "control.slopes")
+  .coord_stop_matrix(control.equ, "control.equ")
   control.equ <- .coordination_set_price_domain(control.equ, price_domain)
   if (length(normIndex) != 1L || !is.na(normIndex)) stop("core-fringe requires normIndex=NA and an explicit outside good")
   if (!is.finite(insideSize) || length(insideSize) != 1L || insideSize <= 0) stop("insideSize must be positive")
-  ownerPre <- .cf_ids(ownerPre, "ownerPre", n); ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
-  corePre <- .cf_ids(corePre, "corePre")
+  ownerPre <- .coord_ids(ownerPre, "ownerPre", n); ownerPost <- .coord_ids(ownerPost, "ownerPost", n)
+  corePre <- .coord_ids(corePre, "corePre")
   if (any(!corePre %in% unique(ownerPre))) stop("corePre contains an unknown firm ID")
   if (corePostMissing || is.null(corePost)) {
     if (ownerPostMissing || identical(ownerPost, ownerPre)) corePost <- corePre
     else stop("corePost must be supplied when ownerPost changes the ownership partition")
-  } else corePost <- .cf_ids(corePost, "corePost")
+  } else corePost <- .coord_ids(corePost, "corePost")
   if (any(!corePost %in% unique(ownerPost))) stop("corePost contains an unknown firm ID")
   subset <- .cf_subset(subset, n); mcDelta <- as.numeric(mcDelta)
   if (length(mcDelta) != n || any(!is.finite(mcDelta))) stop("mcDelta must be a finite vector matching prices")
@@ -330,7 +293,7 @@ setClass(
                         if (is.null(alpha)) 1 else alpha)
     } else margins
     result <- suppressWarnings(new("CoreFringeLogit", prices = prices, shares = shares, margins = parentMargins,
-      diversion = matrix(NA_real_, n, n), normIndex = NA_real_, ownerPre = .cf_owner_matrix(ownerPre), ownerPost = .cf_owner_matrix(ownerPost),
+      diversion = matrix(NA_real_, n, n), normIndex = NA_real_, ownerPre = .coord_owner_matrix(ownerPre), ownerPost = .coord_owner_matrix(ownerPost),
       insideSize = insideSize, output = isTRUE(output), mcDelta = mcDelta, subset = subset, weights = weights,
       priceOutside = priceOutside, priceStart = priceStart, shareInside = sum(shares), mktSize = insideSize / sum(shares), labels = labels,
       conduct = conduct, corePre = corePre, corePost = corePost, firmOwnerPre = ownerPre, firmOwnerPost = ownerPost,
@@ -353,7 +316,7 @@ setClass(
   if (is.null(gamma) && all(is.na(margins))) stop("all margins are missing; supply a positive fixed 'gamma'")
   if (!is.null(gamma) && (length(gamma) != 1L || !is.finite(gamma) || gamma <= 1)) stop("'gamma' must be greater than one")
   result <- suppressWarnings(new("CoreFringeCES", prices = prices, shares = shares, margins = if (all(is.na(margins))) rep(.5, n) else margins,
-    diversion = matrix(NA_real_, n, n), normIndex = NA_real_, ownerPre = .cf_owner_matrix(ownerPre), ownerPost = .cf_owner_matrix(ownerPost), insideSize = insideSize,
+    diversion = matrix(NA_real_, n, n), normIndex = NA_real_, ownerPre = .coord_owner_matrix(ownerPre), ownerPost = .coord_owner_matrix(ownerPost), insideSize = insideSize,
     output = TRUE, mcDelta = mcDelta, subset = subset, weights = weights, priceOutside = priceOutside, priceStart = priceStart,
     shareInside = sum(shares), mktSize = insideSize / sum(shares), labels = labels, conduct = conduct, corePre = corePre, corePost = corePost,
     firmOwnerPre = ownerPre, firmOwnerPost = ownerPost,
@@ -637,11 +600,11 @@ core_fringe_simulate <- function(object, ownerPost = object@firmOwnerPost, coreP
   }
   n <- length(object@shares)
   ownerSame <- identical(as.character(ownerPost), object@firmOwnerPost)
-  ownerPost <- .cf_ids(ownerPost, "ownerPost", n)
+  ownerPost <- .coord_ids(ownerPost, "ownerPost", n)
   if (is.null(corePost)) {
     if (!ownerSame) stop("corePost must be supplied when ownerPost changes the ownership partition")
     corePost <- object@corePost
-  } else corePost <- .cf_ids(corePost, "corePost")
+  } else corePost <- .coord_ids(corePost, "corePost")
   if (any(!corePost %in% unique(ownerPost))) stop("corePost contains an unknown firm ID")
   subset <- .cf_subset(subset, n)
   mcDelta <- as.numeric(mcDelta)
@@ -649,7 +612,7 @@ core_fringe_simulate <- function(object, ownerPost = object@firmOwnerPost, coreP
   out <- object
   out@firmOwnerPost <- ownerPost
   out@corePost <- corePost
-  out@ownerPost <- .cf_owner_matrix(ownerPost)
+  out@ownerPost <- .coord_owner_matrix(ownerPost)
   out@subset <- subset
   out@mcDelta <- mcDelta
   out@mcPost <- object@mcPre * (1 + mcDelta)

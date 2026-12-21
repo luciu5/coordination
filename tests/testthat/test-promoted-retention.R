@@ -9,6 +9,18 @@ test_that("retained-profit equations use the surviving baseline after an exit", 
       expect_identical(after@diagnostics$residualsPre, before@diagnostics$residualsPost)
       expect_true(all(checkEquilibrium(after)$status == "pass"))
       expect_true(all(checkEquilibrium(path)$status == "pass"))
+      # Neither exited sales nor the buyer's gross receipts are seller profit.
+      reported <- compare(path, outcomes = c("quantity", "profit"), reference = "previous")
+      for (i in seq_along(path@results)) {
+        step <- path@results[[i]]
+        active <- step@subset
+        q <- calcQuantities(step, FALSE)[active]
+        retained <- antitrust::getRetention(step, FALSE)[active]
+        profit <- sum(retained * (step@pricePost[active] - step@mcPost[active]) * q)
+        level <- reported[reported$step == i, ]
+        expect_equal(level$post[level$outcome == "quantity"], sum(q))
+        expect_equal(level$post[level$outcome == "profit"], profit, tolerance = 1e-6)
+      }
       resumed <- antitrust::simulate(path, antitrust::counterfactual(costs = c(Prod4 = -.02)))
       last <- antitrust::final_result(resumed)
       expect_equal(calcMargins(last, TRUE), calcMargins(after, FALSE))

@@ -86,13 +86,13 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
 
 .coord_ownership <- function(value, labels, active, baseline) {
   if (is.null(value)) return(baseline)
-  ids <- .sk_ids(value, "ownerPost")
+  ids <- .coord_ids(value, "ownerPost")
   if (any(!nzchar(ids)) || (is.numeric(value) && any(!is.finite(value)))) {
     stop("'ownerPost' must supply non-empty firm IDs")
   }
   names(ids) <- names(value)
   ids <- .coord_named_update(ids, labels, active, baseline, "ownership")
-  .sk_ids(ids, "ownerPost", length(labels))
+  .coord_ids(ids, "ownerPost", length(labels))
 }
 
 .coord_path_roles <- function(value, owner, labels, active, inherited) {
@@ -111,7 +111,7 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
     if (any(!active[value])) stop("post roles must identify active products")
     return(unique(owner[value]))
   }
-  value <- .sk_ids(value, "post role")
+  value <- .coord_ids(value, "post role")
   candidates <- unique(owner[active])
   if (all(value %in% candidates)) return(unique(value))
   if (all(value %in% labels[active])) return(unique(owner[match(value, labels)]))
@@ -176,7 +176,7 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
   object@pricePre <- object@pricePost <- object@priceStart <- prices
   object@mcPre <- object@mcPost <- costs
   object@firmOwnerPre <- object@firmOwnerPost <- owner
-  object@ownerPre <- object@ownerPost <- .sk_owner_matrix(owner)
+  object@ownerPre <- object@ownerPost <- .coord_owner_matrix(owner)
   object@mcDelta <- numeric(length(prices))
   object@subset <- active
   attr(object, "antitrust_subset_pre") <- active

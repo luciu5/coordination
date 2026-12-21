@@ -19,3 +19,15 @@ test_that("role specifications preserve the original baseline across games", {
   expect_error(role_spec("stackelberg", "linear"), "demand")
   expect_error(role_spec("core_fringe", conduct = "b"), "conduct")
 })
+
+test_that("role games reject partial ownership and malformed IDs before calibration", {
+  for (game in c("stackelberg", "core_fringe")) {
+    args <- list(prices = c(10, 11), shares = c(.2, .18), alpha = 1.5)
+    args[[if (game == "stackelberg") "leadersPre" else "corePre"]] <- "A"
+    fit <- function(owner, ...) do.call(game, c(args, list(ownerPre = owner, ...)))
+    expect_error(fit(diag(2)), "partial-control matrices")
+    expect_error(fit(c("A", NA_character_)), "non-missing")
+    expect_error(fit("A"), "length 2")
+    expect_error(fit(c("A", "B"), control.equ = diag(2)), "matrix controls")
+  }
+})

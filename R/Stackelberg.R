@@ -36,21 +36,8 @@ setClass(
     alphaFixed = NA_real_
   ),
   validity = function(object) {
-    n <- length(object@shares)
-    if (length(object@conduct) != 1L || !object@conduct %in% c("bertrand", "cournot")) {
-      return("'conduct' must be 'bertrand' or 'cournot'")
-    }
-    if (length(object@firmOwnerPre) != n || length(object@firmOwnerPost) != n) {
-      return("'firmOwnerPre' and 'firmOwnerPost' must have one ID per product")
-    }
-    if (anyNA(object@firmOwnerPre) || anyNA(object@firmOwnerPost) ||
-        any(!nzchar(object@firmOwnerPre)) || any(!nzchar(object@firmOwnerPost))) {
-      return("firm ownership IDs must be non-missing and non-empty")
-    }
-    if (any(!object@leadersPre %in% unique(object@firmOwnerPre)) ||
-        any(!object@leadersPost %in% unique(object@firmOwnerPost))) {
-      return("leader IDs must occur in the corresponding firm ownership vector")
-    }
+    valid <- .coord_role_validity(object, object@leadersPre, object@leadersPost, "leader")
+    if (!isTRUE(valid)) return(valid)
     ## During construction an uncensored object carries NA here until
     ## calcSlopes calibrates alpha.  Publicly returned objects always have a
     ## finite positive demand parameter.
@@ -87,22 +74,9 @@ setClass(
     gammaFixed = NA_real_
   ),
   validity = function(object) {
-    n <- length(object@shares)
-    if (length(object@conduct) != 1L || !object@conduct %in% c("bertrand", "cournot")) {
-      return("'conduct' must be 'bertrand' or 'cournot'")
-    }
+    valid <- .coord_role_validity(object, object@leadersPre, object@leadersPost, "leader")
+    if (!isTRUE(valid)) return(valid)
     if (!isTRUE(object@output)) return("StackelbergCES currently supports output markets only")
-    if (length(object@firmOwnerPre) != n || length(object@firmOwnerPost) != n) {
-      return("'firmOwnerPre' and 'firmOwnerPost' must have one ID per product")
-    }
-    if (anyNA(object@firmOwnerPre) || anyNA(object@firmOwnerPost) ||
-        any(!nzchar(object@firmOwnerPre)) || any(!nzchar(object@firmOwnerPost))) {
-      return("firm ownership IDs must be non-missing and non-empty")
-    }
-    if (any(!object@leadersPre %in% unique(object@firmOwnerPre)) ||
-        any(!object@leadersPost %in% unique(object@firmOwnerPost))) {
-      return("leader IDs must occur in the corresponding firm ownership vector")
-    }
     if (length(object@gammaFixed) != 1L ||
         (!is.na(object@gammaFixed) &&
          (!is.finite(object@gammaFixed) || object@gammaFixed <= 1))) {
@@ -115,30 +89,6 @@ setClass(
 )
 
 `%||%` <- function(x, y) if (is.null(x) || !length(x)) y else x[[1L]]
-
-.sk_stop_matrix <- function(x, name) {
-  if (is.matrix(x) || is.array(x)) {
-    stop("'", name, "' matrix controls are unsupported; supply a named list of scalar controls")
-  }
-}
-
-.sk_ids <- function(x, name, n = NULL) {
-  if (is.null(x)) return(character())
-  if (is.matrix(x) || is.array(x)) {
-    stop("'", name, "' must be a firm-ID vector; partial-control matrices are unsupported")
-  }
-  if (!is.atomic(x) || is.list(x) || (length(x) && anyNA(x))) {
-    stop("'", name, "' must be a non-missing firm-ID vector")
-  }
-  if (!is.null(n) && length(x) != n) stop("'", name, "' must have length ", n)
-  as.character(x)
-}
-
-.sk_owner_matrix <- function(ids) {
-  out <- outer(ids, ids, FUN = "==") * 1
-  dimnames(out) <- list(ids, ids)
-  out
-}
 
 .sk_active <- function(object, preMerger, subset) {
   n <- length(object@shares)
@@ -247,8 +197,8 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   if (!is.logical(output) || length(output) != 1L || is.na(output)) {
     stop("'output' must be one logical value")
   }
-  .sk_stop_matrix(control.slopes, "control.slopes")
-  .sk_stop_matrix(control.equ, "control.equ")
+  .coord_stop_matrix(control.slopes, "control.slopes")
+  .coord_stop_matrix(control.equ, "control.equ")
   ces <- demand == "ces"
   if (ces) {
     if (priceOutsideWasMissing) priceOutside <- 1
@@ -278,9 +228,9 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   if (length(priceOutside) != 1L || !is.finite(priceOutside) || priceOutside < 0) {
     stop("'priceOutside' must be one finite non-negative value")
   }
-  ownerPre <- .sk_ids(ownerPre, "ownerPre", n)
-  ownerPost <- .sk_ids(ownerPost, "ownerPost", n)
-  leadersPre <- .sk_ids(leadersPre, "leadersPre")
+  ownerPre <- .coord_ids(ownerPre, "ownerPre", n)
+  ownerPost <- .coord_ids(ownerPost, "ownerPost", n)
+  leadersPre <- .coord_ids(leadersPre, "leadersPre")
   if (any(!leadersPre %in% unique(ownerPre))) stop("leadersPre contains an unknown firm ID")
   if (is.null(leadersPost)) {
     if (!ownerPostWasMissing && !identical(ownerPost, ownerPre)) {
@@ -288,7 +238,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
     }
     leadersPost <- leadersPre
   } else {
-    leadersPost <- .sk_ids(leadersPost, "leadersPost")
+    leadersPost <- .coord_ids(leadersPost, "leadersPost")
   }
   if (any(!leadersPost %in% unique(ownerPost))) stop("leadersPost contains an unknown firm ID")
   if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) stop("subset must be a logical vector with at least one TRUE and no NA values")
@@ -325,7 +275,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
   result <- suppressWarnings(new(model,
     prices = prices, shares = shares, margins = parentMargins,
     diversion = matrix(NA_real_, n, n), normIndex = NA_real_,
-    ownerPre = .sk_owner_matrix(ownerPre), ownerPost = .sk_owner_matrix(ownerPost),
+    ownerPre = .coord_owner_matrix(ownerPre), ownerPost = .coord_owner_matrix(ownerPost),
     insideSize = insideSize, output = isTRUE(output), mcDelta = mcDelta,
     subset = subset, weights = weights, priceOutside = priceOutside,
     priceStart = priceStart, shareInside = sum(shares),
@@ -395,13 +345,13 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
   }
   n <- length(object@shares)
   ownerPostWasSame <- identical(as.character(ownerPost), object@firmOwnerPost)
-  ownerPost <- .sk_ids(ownerPost, "ownerPost", n)
+  ownerPost <- .coord_ids(ownerPost, "ownerPost", n)
   if (is.null(leadersPost)) {
     if (!ownerPostWasSame) {
       stop("leadersPost must be supplied when ownerPost changes the ownership partition")
     }
     leadersPost <- object@leadersPost
-  } else leadersPost <- .sk_ids(leadersPost, "leadersPost")
+  } else leadersPost <- .coord_ids(leadersPost, "leadersPost")
   if (any(!leadersPost %in% unique(ownerPost))) stop("leadersPost contains an unknown firm ID")
   if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) stop("subset must be a logical vector with at least one TRUE and no NA values")
   mcDelta <- as.numeric(mcDelta)
@@ -409,7 +359,7 @@ stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
   out <- object
   out@firmOwnerPost <- ownerPost
   out@leadersPost <- leadersPost
-  out@ownerPost <- .sk_owner_matrix(ownerPost)
+  out@ownerPost <- .coord_owner_matrix(ownerPost)
   out@mcDelta <- mcDelta
   out@subset <- subset
   out@mcPost <- object@mcPre * (1 + mcDelta)

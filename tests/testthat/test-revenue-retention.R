@@ -89,7 +89,11 @@ test_that("mixed-retention simulation handles ownership changes and product exit
     out <- do.call(fun, args)
     expect_true(all(is.finite(out@pricePost[1:3])))
     expect_true(is.na(out@pricePost[4]))
-    expect_equal(out@ownerPost, .sk_owner_matrix(args$ownerPost))
+    # First three products belong to A, the fourth to B, even after exit.
+    expected <- diag(4)
+    expected[1:3, 1:3] <- 1
+    dimnames(expected) <- list(args$ownerPost, args$ownerPost)
+    expect_equal(out@ownerPost, expected)
 
     # All active products now belong to A. Their retained portfolio profit
     # must be stationary after excluding product 4 from the Logit denominator.
