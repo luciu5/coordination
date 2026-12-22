@@ -107,7 +107,21 @@ test_that("fixed-rival deviations reverse firm 2's decision at one-half patience
   fit <- fixture_bertrand()
   g <- calcProducerSurplusGrimTrigger(fit, 1:2, c(.5, .5, NA, NA))
   expect_identical(g$IC, c(TRUE, FALSE))
-  expect_equal(g$Defect, c(1259.5448, 944.5288), tolerance = 1e-7)
+  # Independently maximize each single-product firm's one-period profit.
+  # Repricing rivals in response to a deviation changes the IC decision.
+  pooled <- fit
+  pooled@ownerPre[1:2, 1:2] <- 1
+  prices <- antitrust::calcPrices(pooled, preMerger = TRUE)
+  best <- vapply(1:2, function(j) {
+    profit <- function(x) {
+      p <- replace(prices, j, x)
+      w <- exp(fit@slopes$meanval + fit@slopes$alpha * (p - fit@priceOutside))
+      (x - fit@mcPre[j]) * fit@mktSize * w[j] / (1 + sum(w))
+    }
+    stats::optimize(profit, c(fit@mcPre[j], prices[j]), maximum = TRUE,
+                    tol = 1e-10)$objective
+  }, numeric(1))
+  expect_equal(g$Defect, best, tolerance = 1e-7)
   threshold <- (g$Defect - g$Coord) / (g$Defect - g$Punish)
   expect_equal(threshold[2], .5477766, tolerance = 1e-6)
   three <- calcProducerSurplusGrimTrigger(fit, 1:3, c(.5, .5, .5, NA))

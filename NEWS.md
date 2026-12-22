@@ -1,3 +1,8 @@
+# coordination 0.1.1.9004
+
+- Check one-period deviation profits by independently optimizing each
+  firm’s price while holding its rivals’ prices fixed.
+
 # coordination 0.1.1.9003
 
 - Compare MillerCoors price leadership with the published nested model.
