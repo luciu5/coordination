@@ -78,26 +78,27 @@ require a document builder.
 
 | Question | Guide |
 | --- | --- |
+| Which coordination or role model fits my question? | [Leadership, coordination and merger effects](vignettes/coordination.Rmd) |
 | What do prices and margins identify about leadership? | [Prices, timing and identification](vignettes/price-leadership.Rmd) |
 | Can participating firms sustain coordination? | [Grim Trigger](vignettes/grim-trigger.Rmd) |
 | How do leader/core roles affect an ownership scenario? | [Noncooperative roles](vignettes/role-games.Rmd) |
 
 ## Model-specific notes
 
-Price leadership supports BLP demand. Grim Trigger supports Logit and CES
-(including nested and ALM), linear and log-linear demand. For BLP, a stationary
-portfolio price can miss a profitable deviation, so that model is outside the
-Grim Trigger implementation.
-
-Refit earlier price-leadership objects to obtain comparisons under the current
-regime. Both leadership constructors use ordinary Bertrand reference prices and
-the same default leadership regime. Named discount factors refer to the original
-owner IDs. The price-leadership guide reproduces a published positive-markup
-equilibrium.
-
-All teaching examples use public APIs and in-memory inputs. The
-[model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
-covers identification, portfolio deviations and deterministic BLP integration.
+- **BLP support.** Price leadership supports BLP demand. Grim Trigger supports
+  Logit and CES (including nested and ALM), linear, and log-linear demand; BLP
+  is excluded because a stationary portfolio price can miss a profitable
+  deviation.
+- **Price-leadership conventions.** Both leadership constructors use ordinary
+  Bertrand reference prices and the same default leadership regime (refit
+  earlier objects to compare under the current regime). Named discount factors
+  refer to original owner IDs; the price-leadership guide reproduces a
+  published positive-markup equilibrium.
+- **Reference and examples.** All teaching examples use public APIs and
+  in-memory inputs. The
+  [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
+  covers identification, portfolio deviations, and deterministic BLP
+  integration.
 
 ## References
 

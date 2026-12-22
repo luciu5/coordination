@@ -22,15 +22,26 @@ saving to see how it affects the markup the leader can sustain.
 
 ## When the leader wants a higher price than its followers will sustain
 
-Section 2.2 of Mansley, Miller, Sheu and Weinberg's [*A Price Leadership Model for Merger Analysis*](https://doi.org/10.1016/j.ijindorg.2023.102975)
-gives three firms with one product each. The first two have the same quality
-and zero cost. The third has lower quality and incurs a marginal cost of 1.25.
-Firm 1 leads. All three participate. The outside option has zero utility.
-For prices $p$, the probability of choosing product $j$ is proportional to
-$\exp(v_j-1.5p_j)$. Quantities below are per potential customer.
+In a price leadership equilibrium (PLE), each product first has an ordinary
+Bertrand benchmark price $p^B_j$. A designated **leader** proposes adding a
+common supermarkup $m$ to every coalition member's benchmark price; any
+non-coalition fringe firms best respond to those higher prices. A coalition
+member can **deviate** by repricing its entire portfolio against rivals'
+leadership prices for one period, after which all firms revert permanently
+to Bertrand competition. With discount factor $\delta$ (`timingParam`, the
+value today of one unit of profit next period), a firm honors the agreement
+only when its discounted gain from staying—its **slack**—is nonnegative. The
+leader chooses the highest-profit $m$ that keeps every member's slack
+nonnegative.
 
-`timingParam` sets the discount factor $\delta$ for future profit. Here
-$\delta = 0.4$, so one unit of profit next period is worth 0.4 units today.
+To see this mechanism with known demand and costs, take Section 2.2 of
+Mansley, Miller, Sheu and Weinberg's
+[*A Price Leadership Model for Merger Analysis*](https://doi.org/10.1016/j.ijindorg.2023.102975).
+Three single-product firms face Logit demand with outside utility zero and
+choice probabilities proportional to $\exp(v_j - 1.5 p_j)$. Firms A and B
+have quality 3 and zero marginal cost; firm C has quality 1 and marginal
+cost 1.25. Firm A leads, all three participate, and every firm shares
+$\delta = 0.4$. Quantities are per potential customer.
 
 ```{r example}
 library(coordination)
@@ -44,21 +55,24 @@ knitr::kable(data.frame(firm = rownames(base$payoffs), base$payoffs,
              digits = 4, row.names = FALSE)
 ```
 
-Each firm first has an ordinary Bertrand price $p^B_j$. The coalition
-adds the same amount $m$ to each member product. If fringe firms are
-present, they best respond to those prices. A deviating firm can change
-every price in its own portfolio while all rivals keep their leadership
-prices that period. Thereafter all firms revert to Bertrand. The leader
-chooses the most profitable sustainable $m$.
-
-With a common discount factor of 0.4 the leader would choose
-`r round(base$unconstrained, 3)` without the incentive constraints.
-It can sustain only `r round(base$supermarkup, 3)`. Firm C gains little
-from continued cooperation relative to its opportunity to undercut its
-rivals. Its slack (the discounted gain from staying) reaches zero first. The other firms strictly
-prefer to cooperate at this markup.
+Read the table across a row to see which firm caps the coalition's markup.
+Without incentive constraints, leader A would pick a supermarkup of
+`r round(base$unconstrained, 3)`, yet it can sustain only
+`r round(base$supermarkup, 3)`. Look at firm C's row: its one-period
+cooperation profit (`Coord`) barely clears its punishment profit (`Punish`)
+relative to the short-run gain from undercutting (`Defect`), so its critical
+discount factor reaches `0.4000` and its `slack` hits `0.0000`. That binding
+constraint stops the leader from raising $m$ any further, while A and B keep
+strictly positive slack (and critical factors below `0.4000`), meaning both
+strictly prefer to honor the agreement.
 
 ## A merger and an efficiency change
+
+Suppose follower B acquires follower C, and compare the merger with
+unchanged costs against a deal that also cuts product 3's marginal cost by
+20% (from 1.25 to 1.00). Comparing ordinary Bertrand price changes with
+leadership price changes separates unilateral incentives from changes in the
+sustainable supermarkup.
 
 ```{r merger}
 merged <- solve_market(c("A", "B", "B"))
@@ -164,7 +178,14 @@ relying on the predicted price increases.
 
 ## A zero-markup boundary
 
-An unchanged ownership warning is expected for the no-deal benchmarks below.
+What if observed pre-merger margins already match ordinary Bertrand pricing,
+implying a zero historical supermarkup? At zero markup, cooperation,
+deviation, and punishment yield identical profits, so observed margins
+cannot identify `timingParam`. To simulate a merger from that boundary,
+supply `timingParam` explicitly and compare the post-merger leadership
+prices with a **solved no-deal benchmark** at the same discount factor
+rather than with observed prices. (An unchanged-ownership warning is
+expected when solving the no-deal benchmark.)
 
 ```{r boundary, warning=FALSE}
 p <- c(10, 12, 11, 9)
