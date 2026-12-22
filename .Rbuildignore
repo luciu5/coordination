@@ -6,3 +6,5 @@
 ^doc$
 ^artifacts$
 ^cran-comments\.md$
+
+^data-raw$

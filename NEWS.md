@@ -1,3 +1,7 @@
+# coordination 0.1.1.9003
+
+- Compare MillerCoors price leadership with the published nested model.
+
 # coordination 0.1.1.9002
 
 - Consolidate ownership validation and check comparisons under mixed revenue retention.

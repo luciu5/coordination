@@ -43,6 +43,8 @@ articles:
   - grim-trigger
   - role-games
 reference:
+- title: Example markets
+  contents: millerCoors
 - title: Price leadership
   contents:
   - compare
