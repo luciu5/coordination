@@ -1,15 +1,19 @@
 #' MillerCoors and US beer price leadership
 #'
-#' SABMiller and Molson Coors combined their US operations in MillerCoors.
-#' In this five-brewer model, ABI leads the domestic brewers in setting a
-#' common markup above Bertrand prices. Modelo and Heineken remain outside
-#' the coalition.
+#' SABMiller and Molson Coors combined their US operations in the
+#' MillerCoors joint venture. In the five-brewer model, Anheuser-Busch
+#' InBev (ABI) leads the domestic brewers in setting a common markup above
+#' Bertrand prices. Modelo and Heineken remain outside the coalition.
 #'
-#' The example assigns half the market to the outside option as in Table 1.
-#' It fits plain Logit with a common timing parameter and holds costs fixed.
-#' The paper uses nested demand and additional calibration targets, including
-#' diversion between domestic and foreign beer. Its no-efficiency results
-#' provide a model comparison. Neither series measures realized merger effects.
+#' The example compares the common markup before and after the joint
+#' venture. As in Table 1, the outside option accounts for half the market.
+#' The example fits a simple Logit model with a common timing parameter and
+#' holds marginal costs constant.
+#'
+#' The paper uses nested demand and additional calibration targets,
+#' including diversion between domestic and foreign beers. Compare the
+#' fitted markups with the paper's estimates for the scenario without
+#' efficiency gains. Both sets of estimates are model predictions.
 #'
 #' On June 5, 2008, the DOJ announced it had closed its investigation of the
 #' proposed US joint venture without a challenge.
