@@ -31,14 +31,18 @@ prices in currency per unit and inside quantity per period.
 
 ## A leader and its followers
 
-Start with four single-product firms (`A` through `D`) and unconditional
-quantity shares summing to `.80` (leaving a `.20` outside share, with
-`normIndex = NA`). Build the sequential game with `coordination::role_spec()`
-and `calibrate_model()`, passing **firm IDs** for ownership and roles.
-Here we omit `alpha` to estimate price sensitivity from observed margins;
-if you supply a fixed Logit slope directly, pass a **positive magnitude**
-(for example, `alpha = 1.5` corresponds to `-1.5` in `antitrust` output
-demand, with the role game assigning the sign by market side).
+Four single-product firms (`A` through `D`) have unconditional quantity shares
+that sum to .80, leaving an outside share of .20. With `normIndex = NA`, the
+outside option is the utility reference. Build the game with
+`coordination::role_spec()` and `calibrate_model()`, passing **firm IDs** for
+ownership and roles. Here we omit `alpha` to fit price sensitivity to observed
+margins. If you supply it, use a **positive magnitude**. For example,
+`alpha = 1.5` gives a slope of `-1.5` for output demand. The role game assigns
+the sign according to the market side.
+
+In the first two examples, `stackelberg_simulate()` and `core_fringe_simulate()`
+let us assign postmerger roles explicitly. Later we use `antitrust::simulate()`
+to apply one merger proposal across games and to build a path of changes.
 
 ```{r stackelberg-scenario}
 library(antitrust)
@@ -86,13 +90,11 @@ knitr::kable(data.frame(product = product_labels,
 coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
 ```
 
-C and D keep their prices at 11 and 9 and sell more in this example with unchanged marginal costs.
-Each fringe firm treats the market demand index as fixed when pricing. Compare changes with each model's own
+With unchanged marginal costs, C and D keep their prices at 11 and 9 because
+each fringe firm treats the market demand index as fixed when pricing. Both
+sell more after the merger. Compare each game's outcome with its own
 calibrated baseline.
 
-Use the model-specific helpers above to set postmerger roles directly.
-Use `antitrust::simulate()` to apply the same merger across games or to
-build a sequence of changes.
 
 ```{r role-residual-check, include=FALSE}
 stopifnot(coordination::stackelberg_residuals(leader_merger, FALSE)$max < 1e-5,
@@ -229,10 +231,10 @@ respectively.
 
 ## CES changes share and size units
 
-CES uses unconditional **revenue shares**, inside **expenditure**, and a positive
-outside-good price. In this example `gamma = 3` supplies the structural
-elasticity. Omitting it calibrates from usable observed margins, a different
-input assumption.
+Both role games also support CES output demand. Supply unconditional
+**revenue shares**, inside **expenditure** and a positive outside-good price.
+Here `gamma = 3` sets the elasticity of substitution directly. Omitting `gamma`
+lets the model infer it from the usable observed margins.
 
 ```{r ces-variant}
 ces_fit <- coordination::stackelberg(demand = "ces", conduct = "bertrand",

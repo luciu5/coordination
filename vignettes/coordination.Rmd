@@ -21,6 +21,9 @@ equilibria to see how patient C and D must be to sustain coordination.
 
 ## Choose a game
 
+The first two games require no agreement among firms. The remaining rows
+cover repeated games in which future punishment can deter undercutting.
+
 | Starting point in `antitrust` | What `coordination` adds | Function |
 |---|---|---|
 | Simultaneous Bertrand or Cournot competition | Leaders commit to prices or quantities before followers respond | `coordination::stackelberg()` |
@@ -28,9 +31,6 @@ equilibria to see how patient C and D must be to sustain coordination.
 | A fitted Bertrand market and its merger simulation | Test whether each firm prefers an agreement to a one-time deviation | `calcProducerSurplusGrimTrigger()` |
 | Observed prices, shares and margins | Fit a price leadership equilibrium (PLE) | `ple()` or `ple.blp()` |
 | Known Logit demand and costs | Find the leader's most profitable sustainable markup | `ple_equilibrium()` |
-
-The first two games require no agreement. The last three rows describe
-repeated games in which future punishment can deter undercutting.
 
 ## Start from unilateral incentives
 
@@ -89,26 +89,28 @@ comparison <- rbind(rivals(fit, TRUE), rivals(result, FALSE))
 knitr::kable(comparison, digits = 3, row.names = FALSE)
 ```
 
-D determines the threshold in both states. After A buys B, D gains more
-from undercutting today, but it also loses more each future period under
-punishment. The latter effect dominates. The agreement becomes sustainable
-at .37 as the threshold falls from .396 to .342.
+D sets the threshold in both states. After A buys B, D gains more from
+undercutting today, but its loss in each future period of Bertrand punishment
+also grows. The threshold falls from .396 to .342, so a discount factor of
+.37 now sustains the agreement.
 
-[Price leadership](price-leadership.html)
-asks how far a leader will move prices while keeping every participant
-willing to cooperate. Sellers add a common markup to Bertrand prices.
-Coordinating buyers subtract it in input markets.
+Grim Trigger tests whether a given pricing agreement is sustainable.
+[Price leadership](price-leadership.html) asks which common markup maximizes
+the leader's profit while keeping every participant willing to cooperate.
+Sellers add the markup to Bertrand prices. Coordinating buyers subtract it.
 
 ## What the data can tell you
 
-A price, a share and an observed margin do not establish how firms interact.
-The role games take roles as given and fit demand sensitivity to usable
-margins unless supplied. Fitting each game independently can change recovered
-costs as well as demand. In Logit PLE a fringe margin anchors price
-sensitivity and coalition margins inform the markup. Inferring a common
-discount factor requires a binding constraint at a positive markup below
-the unconstrained optimum. At zero markup, equal payoffs reveal no patience.
-Grim Trigger takes the discount factors as inputs.
+Observed prices, shares and margins alone do not establish how firms interact.
+
+- Role games take leader or core assignments as given and use observed margins
+  to fit demand sensitivity unless it is supplied. Calibrating each game
+  separately can change the inferred costs as well as demand.
+- In Logit PLE, a fringe margin anchors price sensitivity and coalition margins
+  inform the common markup. Inferring a common discount factor requires a
+  binding constraint at a positive markup below the unconstrained optimum.
+  At zero markup the payoffs coincide, so patience is unidentified.
+- Grim Trigger takes the discount factors as inputs.
 
 | Input | Convention |
 |---|---|
@@ -121,6 +123,9 @@ Grim Trigger takes the discount factors as inputs.
 | Shares and size | Unconditional quantity shares and inside units for Logit, revenue shares and inside expenditure for CES role games. |
 
 ## Check the result
+
+Check how closely the fit matches observed margins and whether firms satisfy
+the pricing conditions before and after the merger.
 
 ```{r checks}
 antitrust::calcDiagnostics(fit)

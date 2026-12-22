@@ -30,9 +30,9 @@ member can **deviate** by repricing its entire portfolio against rivals'
 leadership prices for one period, after which all firms revert permanently
 to Bertrand competition. With discount factor $\delta$ (`timingParam`, the
 value today of one unit of profit next period), a firm honors the agreement
-only when its discounted gain from staying—its **slack**—is nonnegative. The
-leader chooses the highest-profit $m$ that keeps every member's slack
-nonnegative.
+only when its discounted gain from staying, called its **slack**, is
+nonnegative. Among the markups that every member will sustain, the leader
+chooses the one that maximizes its own profit.
 
 To see this mechanism with known demand and costs, take Section 2.2 of
 Mansley, Miller, Sheu and Weinberg's
@@ -156,7 +156,8 @@ all active products of each member, so B brings product 4 into the
 agreement. The second product's missing margin is intentional.
 
 ```{r observations}
-fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17), c(.4, NA, .35, .25),
+fit <- ple(prices = c(10, 12, 11, 9), shares = c(.25, .20, .18, .17),
+           margins = c(.4, NA, .35, .25),
            ownerPre = c("A", "A", "B", "F"), coalitionPre = 1:3,
            ownerPost = c("A", "A", "B", "B"), coalitionPost = 1:4,
            leader = "A", insideSize = 1000)
@@ -192,6 +193,7 @@ p <- c(10, 12, 11, 9)
 s <- c(.25, .20, .18, .17)
 own <- c("A", "A", "B", "F")
 alpha <- -.5
+# ave() assigns each product its owner's total share.
 bertrand_margin <- -1 / (alpha * p * (1 - ave(s, own, FUN = sum)))
 no_deal <- ple(p, s, bertrand_margin, ownerPre = own, coalitionPre = 1:3,
                timingParam = .4)
@@ -204,11 +206,10 @@ knitr::kable(cbind(observed = p, no_deal = without, deal = with_deal,
                    effect_pct = 100 * (with_deal / without - 1)), digits = 2)
 ```
 
-At the observed zero markup, cooperation, deviation and punishment yield
-equal positive profits. Patience is unidentified, so we assume .4.
-Even without a merger, optimizing leadership raises product 1's price
-from 10 to 10.78. Compare 11.59 with **10.78** to measure the effect of
-B buying F and bringing product 4 into the agreement under the same timing.
+Even without a merger, optimizing leadership at $\delta = 0.4$ raises
+product 1's price from 10 to 10.78. Compare the post-merger price of 11.59
+with the solved no-deal price of **10.78** to measure the effect of B buying
+F and bringing product 4 into the agreement at the same discount factor.
 
 ```{r check-benchmark, include=FALSE}
 stopifnot(abs(calcPriceLeadershipParams(no_deal)$supermarkup) < 1e-7,
@@ -231,16 +232,17 @@ cbind(observed = calibration$observedSharesPre, implied = calibration$impliedSha
       margin_error = calibration$marginResidualPre)
 ```
 
-`ple.blp()` accepts previously estimated price coefficients and heterogeneity.
-With mean utilities omitted, the constructor fits observed shares. Matching
-shares does not guarantee a fit to margins. Without a coalition margin
-BLP assumes a zero historical markup to recover costs.
+`ple.blp()` takes previously estimated price coefficients and heterogeneity.
+When mean utilities are omitted, it solves for utilities that match observed
+shares. Fitted margins can still differ from the observations. Without a
+coalition margin, the constructor assumes a zero historical markup to recover
+costs.
 
-Mixed Logit portfolio profits can have multiple stationary prices.
-The solver checks first-order residuals and searches for profitable moves
-at markup scales implied by the integration draws. A detected improvement
-invalidates the candidate and stops the fit. A finite search cannot certify
-a global optimum for an arbitrary heterogeneous portfolio.
+Mixed Logit portfolio profits can have multiple stationary points. The solver
+checks first-order residuals and searches for profitable deviations at markup
+scales implied by the integration draws. If it finds an improvement, it stops
+the fit. A finite search cannot certify a global optimum for an arbitrary
+heterogeneous portfolio.
 
 See `?ple` for calibration and `?ple_equilibrium` for known parameters.
 For an agreement enforced by the threat of future punishment, see
