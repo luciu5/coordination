@@ -189,8 +189,7 @@ ple_solution <- function(g, delta, observed = NULL) {
 #' critical discount factors and discounted slack per potential customer.
 #' @details Firms have exclusive ownership. The scalar search assumes a
 #' single-peaked leader profit and a connected feasible interval containing zero.
-#' @references Mansley et al. (2023), A Price Leadership Model for Merger
-#' Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
+#' @references \insertRef{mansley2023}{coordination}
 #' @examples
 #' ple_equilibrium(c(3, 3, 1), -1.5, c(0, 0, 1.25),
 #'                 1:3, 1:3, leader = 1, timingParam = .4)$supermarkup

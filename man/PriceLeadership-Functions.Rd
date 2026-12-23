@@ -206,8 +206,7 @@ fit <- ple(c(10, 12, 11, 9), c(.25, .20, .18, .17),
 calcPriceLeadershipParams(fit)$critical
 }
 \references{
-Mansley et al. (2023), A Price Leadership Model for Merger
-Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
+\insertRef{mansley2023}{coordination}
 }
 \seealso{
 For a no-deal comparison, see \dQuote{A zero-markup boundary} in \code{vignette("price-leadership", package = "coordination")}.

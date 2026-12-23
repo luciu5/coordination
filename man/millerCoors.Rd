@@ -10,9 +10,7 @@ Five rows with premerger \code{brewer}, postmerger owner
 and calibrated marginal \code{cost} in the same units as price.
 }
 \source{
-Mansley, Miller, Sheu and Weinberg (2023), A price leadership
-model for merger analysis, Tables 1 and 4,
-\doi{10.1016/j.ijindorg.2023.102975}.
+\insertCite{mansley2023;textual}{coordination}, Tables 1 and 4.
 }
 \usage{
 millerCoors
@@ -47,6 +45,9 @@ fitted <- vapply(c(TRUE, FALSE), function(pre) {
   calcSupermarkup(fit, preMerger = pre, constrained = TRUE)
 }, numeric(1))
 data.frame(period = c("Before", "After"), fitted, paper = c(1.20, 1.73))
+}
+\references{
+\insertAllCited{}
 }
 \seealso{
 \code{\link{ple}}, \code{\link{calcSupermarkup}}

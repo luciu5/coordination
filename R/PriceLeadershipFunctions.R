@@ -79,8 +79,7 @@
 #' deviations. This finite check does not prove global optimality.
 #' @return A PriceLeadership (Logit) or PriceLeadershipBLP (random-coefficient)
 #' S4 object. Supermarkups are in currency per unit.
-#' @references Mansley et al. (2023), A Price Leadership Model for Merger
-#' Analysis. \doi{10.1016/j.ijindorg.2023.102975}.
+#' @references \insertRef{mansley2023}{coordination}
 #' @seealso For a no-deal comparison, see \dQuote{A zero-markup boundary} in \code{vignette("price-leadership", package = "coordination")}.
 #' \code{\link{ple_equilibrium}}, \code{\link{calcSlack}}
 #' @examples

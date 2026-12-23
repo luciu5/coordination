@@ -1,5 +1,6 @@
 ---
 title: "Price leadership: prices, timing and identification"
+bibliography: ../inst/REFERENCES.bib
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -35,8 +36,7 @@ nonnegative. Among the markups that every member will sustain, the leader
 chooses the one that maximizes its own profit.
 
 To see this mechanism with known demand and costs, take Section 2.2 of
-Mansley, Miller, Sheu and Weinberg's
-[*A Price Leadership Model for Merger Analysis*](https://doi.org/10.1016/j.ijindorg.2023.102975).
+@mansley2023.
 Three single-product firms face Logit demand with outside utility zero and
 choice probabilities proportional to $\exp(v_j - 1.5 p_j)$. Firms A and B
 have quality 3 and zero marginal cost; firm C has quality 1 and marginal
@@ -247,3 +247,5 @@ heterogeneous portfolio.
 See `?ple` for calibration and `?ple_equilibrium` for known parameters.
 For an agreement enforced by the threat of future punishment, see
 [Grim Trigger](grim-trigger.html).
+
+## References

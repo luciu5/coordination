@@ -103,8 +103,7 @@ fit <- antitrust::calibrate(
 calcProducerSurplusGrimTrigger(fit, coalition = c(1, 3), discount = rep(.8, 4))
 }
 \references{
-Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
-for merger analysis"
+\insertRef{mansley2023}{coordination}
 }
 \seealso{
 Compare partial and full agreements under \dQuote{What if the agreement covers both portfolios?} in \code{vignette("grim-trigger", package = "coordination")}.

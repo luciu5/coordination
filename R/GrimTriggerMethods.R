@@ -60,8 +60,7 @@ NULL
 #' FALSE (the default) uses demand
 #' and cost parameters calculated from the \sQuote{ownerPre} matrix.
 #' @param ... Additional argument to pass to calcPrices
-#' @references Mansley, Miller, Sheu & Weinberg (2023), "A price leadership model
-#' for merger analysis"
+#' @references \insertRef{mansley2023}{coordination}
 #' @seealso Compare partial and full agreements under \dQuote{What if the agreement covers both portfolios?} in \code{vignette("grim-trigger", package = "coordination")}.
 #' \code{\link{ple}} for the price leadership (partial coordination) model
 #' @examples
