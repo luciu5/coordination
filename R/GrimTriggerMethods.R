@@ -47,7 +47,9 @@ NULL
 #' @param preMerger Select the baseline (\code{TRUE}) or the post-merger
 #'   outcome (\code{FALSE}). An \code{AntitrustFit} supplies the baseline.
 #'   To evaluate a merger, call \code{antitrust::simulate()} and pass its
-#'   solved result with \code{preMerger = FALSE}.
+#'   solved result with \code{preMerger = FALSE}. After product combination,
+#'   use the replacement product's index in the solved lineup and supply one
+#'   discount factor per stored product. Exited offerings are inactive.
 #' @param coalition A length c vector of integers indicating the index of the products participating in the coalition.
 #' @param discount A length k vector of values in [0,1) that
 #' represent the product-specific discount factor for all products

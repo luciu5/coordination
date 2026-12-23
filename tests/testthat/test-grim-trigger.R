@@ -217,3 +217,15 @@ test_that("an advanced market preserves exits and cannot recalibrate from obsole
   expect_error(calcProducerSurplusGrimTrigger(g, 1:3, patience, isCollusion = TRUE),
                "original observed market")
 })
+
+test_that("post-integration punishment reflects only the active offerings", {
+  f <- antitrust::specify("logit", "bertrand", c(2, 2.2, 2.4, 2.6),
+    list(alpha = -1.5, meanval = c(3, 2.5, 2, 1.5)), LETTERS[1:4], insideSize = 100)
+  merged <- antitrust::simulate(f, antitrust::counterfactual(ownership = c(Prod2 = "A"),
+    combine = list(label = "Combined")))
+  pay <- calcProducerSurplusGrimTrigger(merged, coalition = c(3, 5),
+    discount = rep(.8, 5), preMerger = FALSE)
+  profits <- (merged@pricePost - merged@mcPost) * antitrust::calcQuantities(merged, FALSE)
+  expect_equal(rownames(pay), c("Prod3", "Combined"))
+  expect_equal(pay$Punish, unname(profits[c(3, 5)]), tolerance = 1e-6)
+})

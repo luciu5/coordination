@@ -50,7 +50,9 @@ produced by firms participating in the coalition. Missing factors are allowed fo
 \item{preMerger}{Select the baseline (\code{TRUE}) or the post-merger
 outcome (\code{FALSE}). An \code{AntitrustFit} supplies the baseline.
 To evaluate a merger, call \code{antitrust::simulate()} and pass its
-solved result with \code{preMerger = FALSE}.}
+solved result with \code{preMerger = FALSE}. After product combination,
+use the replacement product's index in the solved lineup and supply one
+discount factor per stored product. Exited offerings are inactive.}
 
 \item{isCollusion}{TRUE recalculates demand and cost parameters under
 the assumption that the coalition specified in \sQuote{coalition} is
