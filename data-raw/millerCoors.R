@@ -1,4 +1,4 @@
-# Mansley et al. (2023), Tables 1 and 2. FY2007.
+# Mansley et al. (2023), Table 1. FY2007 prices, conditional shares and calibrated costs.
 millerCoors <- data.frame(
   brewer = c("ABI", "SABMiller", "Molson Coors", "Modelo", "Heineken"),
   post = c("ABI", "MillerCoors", "MillerCoors", "Modelo", "Heineken"),
