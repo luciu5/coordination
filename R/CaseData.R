@@ -22,7 +22,9 @@
 #' @format Five rows with premerger \code{brewer}, postmerger owner
 #' \code{post}, 2007 dollar \code{price}, conditional volume \code{share}
 #' and calibrated marginal \code{cost} in the same units as price.
-#' @source \insertCite{mansley2023;textual}{coordination}, Tables 1 and 4.
+#' @source \insertCite{mansley2023;textual}{coordination}, Table 1 supplies prices, conditional volume shares,
+#' calibrated costs, coalition membership and the outside share. Table 4
+#' supplies the benchmark supermarkups before and after the joint venture.
 #' @references \insertAllCited{}
 #' @seealso \code{\link{ple}}, \code{\link{calcSupermarkup}}
 #' @examples

@@ -10,7 +10,9 @@ Five rows with premerger \code{brewer}, postmerger owner
 and calibrated marginal \code{cost} in the same units as price.
 }
 \source{
-\insertCite{mansley2023;textual}{coordination}, Tables 1 and 4.
+\insertCite{mansley2023;textual}{coordination}, Table 1 supplies prices, conditional volume shares,
+calibrated costs, coalition membership and the outside share. Table 4
+supplies the benchmark supermarkups before and after the joint venture.
 }
 \usage{
 millerCoors
