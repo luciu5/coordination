@@ -36,6 +36,11 @@ responses and each firm's discounted incentive slack. Full checks also
 recompute portfolio payoffs and reproduce the leader's optimum for a solved
 game with known timing. They cannot establish global optimality. Historical
 timing and proportional margin discrepancies are reported separately.
+Supplied PLE discount factors lie in (0, 1). Grim Trigger also allows zero.
+PLE reports implied minus observed proportional margins, while core-fringe
+calibration stores observed minus implied in \code{diagnostics$residuals}.
+In both cases 0.01 is one percentage point. The Bertrand margin column in
+\code{antitrust::calcDiagnostics()} uses \code{100 * (1 - observed / implied)}.
 
 For Grim Trigger the product column identifies each firm by its first
 product index. Gains are summed within the portfolio after discounting.

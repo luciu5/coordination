@@ -1,20 +1,6 @@
-#' Discover coordination models and scenario capabilities
+# Help is maintained in man/supportedModels.Rd and man/coordination-checks.Rd.
+#' @noRd
 #' @include PriceLeadershipClasses.R RoleCounterfactuals.R
-#'
-#' @return One row per demand, conduct and interface. Ownership, cost and
-#'   exit flags describe changes accepted directly by that interface.
-#'   For Grim Trigger first simulate the underlying Bertrand market.
-#'   The logical columns \code{path}, \code{ownership}, \code{costs},
-#'   \code{entry}, \code{exit}, \code{quality}, \code{tariff} and \code{quota}
-#'   indicate support for sequential scenarios and individual changes.
-#'   \code{welfare} indicates consumer compensating variation for a solved
-#'   scenario with suitable inputs. Flags do not guarantee every combination.
-#'   \code{validation} identifies the main economic condition checked by
-#'   \code{checkEquilibrium()}. \code{full_check} names the extra test for
-#'   eligible cases or \code{none}. Neither column certifies a particular solution.
-#'   Here \code{simulate} denotes shared simulation for role games. Repeated-game incentives use separate interfaces.
-#' @examples
-#' coordination::supportedModels()
 #' @export
 supportedModels <- function() {
   roles <- expand.grid(demand = c("logit", "ces"), conduct = c("bertrand", "cournot"),
@@ -43,48 +29,7 @@ supportedModels <- function() {
   m
 }
 
-#' Check strategic choices and incentives
-#' @seealso See \dQuote{Check the result} in \code{vignette("coordination", package = "coordination")}.
-#' @name coordination-checks
-#' @aliases checkEquilibrium
-#' @description Check stored strategic outcomes and distinguish pricing errors from incentives to deviate.
-#' @details Use the generic on a role game, a path, a fitted price leadership
-#' model, a known-primitives solution or a complete Grim Trigger payoff table.
-#' The role methods check normalized leader and follower or core and fringe
-#' conditions. A level residual replaces an undefined signed-rate normalization.
-#' Full Stackelberg checks solve the implicit equilibrium again and compare
-#' its prices with the stored active prices. They also compare the analytic
-#' and implicit follower responses at the stored prices. Each value is the
-#' largest absolute difference, compared with \code{tolerance}. These checks
-#' run even if \code{implicitCheck} was disabled at construction. A stage
-#' with only one active role or unequal retention within an active firm
-#' reports \code{unavailable} for the independent comparison.
-#' Both levels check the same core-fringe conditions. Paths check the initial
-#' baseline and each solved step. Other games use the parent path method.
-#'
-#' Leadership checks cover the Bertrand baseline, the common markup, fringe
-#' responses and each firm's discounted incentive slack. Full checks also
-#' recompute portfolio payoffs and reproduce the leader's optimum for a solved
-#' game with known timing. They cannot establish global optimality. Historical
-#' timing and proportional margin discrepancies are reported separately.
-#'
-#' For Grim Trigger the product column identifies each firm by its first
-#' product index. Gains are summed within the portfolio after discounting.
-#' Only the complete table retains the information needed for this check.
-#' A negative slack beyond tolerance is reported as unsustainable, distinct
-#' from numerical failure. Missing timing is unavailable. Use the original
-#' IC column for an exact weak inequality without a numerical tolerance.
-#' @param object A supported coordination result.
-#' @param level Basic checks or additional Stackelberg and price leadership checks.
-#' @param tolerance A positive finite numerical tolerance.
-#' @return A data frame with stage, check, product or firm, value, tolerance, status and message. Status can be pass, fail, error, info, unsustainable or unavailable.
-#' @examples
-#' game <- ple_equilibrium(c(3, 3, 1), -1.5, c(0, 0, 1.25),
-#'                         LETTERS[1:3], 1:3, "A", .4)
-#' checkEquilibrium(game, "full")
-NULL
-
-#' @rdname coordination-checks
+#' @noRd
 #' @importFrom antitrust checkEquilibrium
 #' @export
 antitrust::checkEquilibrium
@@ -154,7 +99,7 @@ methods::setClassUnion("LeadershipModel", c("PriceLeadership", "PriceLeadershipB
   })
 }
 
-#' @rdname coordination-checks
+#' @noRd
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "CoordinationRoleModel",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
@@ -163,7 +108,7 @@ setMethod("checkEquilibrium", "CoordinationRoleModel",
           .role_checks(object, FALSE, "post", tolerance, level))
   })
 
-#' @rdname coordination-checks
+#' @noRd
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "CounterfactualPath",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
@@ -217,7 +162,7 @@ setMethod("checkEquilibrium", "CounterfactualPath",
   rbind(rows, .incentives(stage, g$firms, gain, tol))
 }
 
-#' @rdname coordination-checks
+#' @noRd
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "LeadershipModel",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
@@ -233,7 +178,7 @@ setMethod("checkEquilibrium", "LeadershipModel",
             spec$post, object@pricePost, "post", level, tolerance)))
   })
 
-#' @rdname coordination-checks
+#' @noRd
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "LeadershipSolution",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
@@ -246,7 +191,7 @@ setMethod("checkEquilibrium", "LeadershipSolution",
     })
   })
 
-#' @rdname coordination-checks
+#' @noRd
 #' @exportMethod checkEquilibrium
 setMethod("checkEquilibrium", "GrimPayoffs",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {

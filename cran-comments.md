@@ -1,4 +1,4 @@
-## Local release preparation
+## Historical release preparation for coordination 0.1.0
 
 coordination 0.1.0 was checked on Ubuntu 22.04.5, R 4.6.2, with antitrust
 0.99.43.9000 from candidate 02492f2. Ordinary R CMD check on the built
