@@ -3,12 +3,12 @@
 Would a merger make collusion easier to sustain? Would the same merger
 raise prices if one firm moved first and its rivals followed?
 
-`coordination` builds on [antitrust](https://github.com/luciu5/antitrust)
+`coordination` builds on [antitrust](https://github.com/oligopod/antitrust)
 to study these counterfactuals. Compare the incentives to follow a price
 leader or to deviate from a collusive agreement. For noncooperative markets,
 model firms that move in sequence or face a competitive fringe.
 
-[Release notes](NEWS.md) · [Report a bug](https://github.com/luciu5/coordination/issues/new?template=bug_report.yml)
+[Release notes](NEWS.md) · [Report a bug](https://github.com/oligopod/coordination/issues/new?template=bug_report.yml)
 
 Start with [Leadership, coordination and merger effects](vignettes/coordination.Rmd) to choose a game. Run `coordination::supportedModels()` for a table of interfaces and supported changes.
 
@@ -96,7 +96,7 @@ require a document builder.
   published positive-markup equilibrium.
 - **Reference and examples.** All teaching examples use public APIs and
   in-memory inputs. The
-  [model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md)
+  [model reference](https://github.com/oligopod/coordination/blob/main/doc/coordination-model-reference.md)
   covers identification, portfolio deviations, and deterministic BLP
   integration.
 

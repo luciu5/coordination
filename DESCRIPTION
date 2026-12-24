@@ -22,8 +22,8 @@ Description: Evaluate how a merger changes incentives to sustain collusive
     <doi:10.1016/j.ijindorg.2023.102975>. Separate noncooperative models cover
     Stackelberg competition and strategic firms facing a competitive fringe.
     The models use demand and cost estimates from 'antitrust'.
-URL: https://github.com/luciu5/coordination
-BugReports: https://github.com/luciu5/coordination/issues
+URL: https://oligopod.github.io/coordination/, https://github.com/oligopod/coordination
+BugReports: https://github.com/oligopod/coordination/issues
 License: CC0
 LazyLoad: yes
 LazyData: true

@@ -48,8 +48,9 @@ antitrust::calcPriceDelta(antitrust::simulate(fit, proposal))
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/luciu5/coordination}
-  \item Report bugs at \url{https://github.com/luciu5/coordination/issues}
+  \item \url{https://oligopod.github.io/coordination/}
+  \item \url{https://github.com/oligopod/coordination}
+  \item Report bugs at \url{https://github.com/oligopod/coordination/issues}
 }
 
 }

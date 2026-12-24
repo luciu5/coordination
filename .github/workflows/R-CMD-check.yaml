@@ -77,7 +77,7 @@ jobs:
           set -euo pipefail
           checkout_dir="$RUNNER_TEMP/dependency-antitrust"
           git init --quiet "$checkout_dir"
-          git -C "$checkout_dir" remote add origin https://github.com/luciu5/antitrust.git
+          git -C "$checkout_dir" remote add origin https://github.com/oligopod/antitrust.git
           git -C "$checkout_dir" fetch --depth 1 origin "$ANTITRUST_REF"
           git -C "$checkout_dir" checkout --quiet --detach FETCH_HEAD
           sha="$(git -C "$checkout_dir" rev-parse HEAD)"

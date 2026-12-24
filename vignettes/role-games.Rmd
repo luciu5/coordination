@@ -284,4 +284,4 @@ For tariffs, see the help on revenue retention and effective costs in
 
 See `?coordination::stackelberg`, `?core_fringe`, the
 [PLE identification guide](price-leadership.html), and the
-[model reference](https://github.com/luciu5/coordination/blob/main/doc/coordination-model-reference.md).
+[model reference](https://github.com/oligopod/coordination/blob/main/doc/coordination-model-reference.md).
