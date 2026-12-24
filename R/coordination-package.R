@@ -10,6 +10,9 @@
 #' Use \code{\link{stackelberg}} for strategic followers or
 #' \code{\link{core_fringe}} for an atomistic fringe. The role games support
 #' \link[=coordination-counterfactuals]{counterfactual paths}.
+#' Use \code{\link{role_spec}()} with \code{\link{calibrate_model}()} to fit
+#' a Stackelberg or core-fringe baseline. Use \code{\link{compare}()} to
+#' compare solved role games or changes along their counterfactual paths.
 #'
 #' @details Choose a model with \code{\link{supportedModels}()} and read the
 #' introductory guide with \code{vignette("coordination", package = "coordination")}.

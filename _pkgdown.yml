@@ -47,7 +47,6 @@ reference:
   contents: millerCoors
 - title: Price leadership
   contents:
-  - compare
   - PriceLeadership-Functions
   - ple_equilibrium
   - leadership-results
@@ -61,8 +60,10 @@ reference:
   - stackelberg_ces_multipliers
 - title: Strategic core and atomistic fringe
   contents: CoreFringe
-- title: Counterfactual paths
-  contents: coordination-counterfactuals
+- title: Stackelberg and core-fringe counterfactuals
+  contents:
+  - coordination-counterfactuals
+  - compare
 - title: Package overview
   contents:
   - coordination-package

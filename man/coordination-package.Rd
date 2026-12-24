@@ -17,6 +17,9 @@ for known costs and demand. Evaluate repeated-game sustainability with
 Use \code{\link{stackelberg}} for strategic followers or
 \code{\link{core_fringe}} for an atomistic fringe. The role games support
 \link[=coordination-counterfactuals]{counterfactual paths}.
+Use \code{\link{role_spec}()} with \code{\link{calibrate_model}()} to fit
+a Stackelberg or core-fringe baseline. Use \code{\link{compare}()} to
+compare solved role games or changes along their counterfactual paths.
 
 Choose a model with \code{\link{supportedModels}()} and read the
 introductory guide with \code{vignette("coordination", package = "coordination")}.

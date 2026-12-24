@@ -1,3 +1,7 @@
+# coordination 0.1.1.9005
+
+- Verify post-integration Grim Trigger payoffs using the active products.
+
 # coordination 0.1.1.9004
 
 - Check one-period deviation profits by independently optimizing each

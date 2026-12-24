@@ -1,18 +1,5 @@
-#' Firm-level noncooperative Stackelberg games
-#'
-#' The common \code{stackelberg()} API supports output-market Logit and CES
-#' demand, Bertrand or Cournot conduct, explicit firm ownership, and separate
-#' leader sets before and after an intervention.  The classes extend the
-#' corresponding \code{antitrust} demand classes.
-#'
-#' @seealso Compare leader assignments under \dQuote{Does it matter who leads?} in \code{vignette("role-games", package = "coordination")}.
-#' @name StackelbergLogit
-#' @details The follower response matrix has follower-product rows and
-#' leader-product columns. For follower first-order conditions F = 0 it equals
-#' minus the inverse follower-action Jacobian times the leader-action Jacobian.
-#' Actions are prices under Bertrand and quantities under Cournot.
-#' @rdname StackelbergLogit
-#' @aliases StackelbergLogit-class StackelbergCES-class
+# Help is maintained in man/StackelbergLogit.Rd.
+#' @noRd
 #' @exportClass StackelbergLogit
 setClass(
   Class = "StackelbergLogit",
@@ -50,7 +37,7 @@ setClass(
   }
 )
 
-#' @rdname StackelbergLogit
+#' @noRd
 #' @exportClass StackelbergCES
 setClass(
   Class = "StackelbergCES",
@@ -129,47 +116,7 @@ setClass(
   if (is.null(z)) object@margins else z
 }
 
-#' Construct a firm-level noncooperative Stackelberg Logit or CES model.
-#'
-#' `stackelberg()` is intentionally a namespaced coordination constructor;
-#' antitrust's legacy linear/log-linear `stackelberg()` remains unchanged.
-#' @rdname StackelbergLogit
-#' @param prices Positive observed product prices.
-#' @param revenueRetentionPre,revenueRetentionPost Positive finite product
-#'   revenue-retention fractions. Effective costs are physical costs divided
-#'   by retention; changing retention weights does not itself change costs.
-#' @param shares Unconditional product shares: quantity shares for Logit and
-#'   revenue shares for CES.  Their sum must be below one.
-#' @param margins Optional positive observed proportional margins.  Missing
-#'   moments are omitted from calibration.
-#' @param ownerPre,ownerPost Firm ID vectors assigning every product to one
-#'   firm before and after the intervention.
-#' @param leadersPre,leadersPost Firm IDs that choose at the first stage.
-#'   Changed post ownership requires explicit \code{leadersPost}.
-#' @param demand Either \code{"logit"} or \code{"ces"}.
-#' @param conduct Either \code{"bertrand"} or \code{"cournot"}.
-#' @param output Logical; CES currently supports output markets only.
-#' @param insideSize Inside quantity for Logit and inside expenditure for CES.
-#' @param normIndex Use \code{NA} to retain an explicit outside good.
-#' @param priceOutside Positive fixed outside price for CES; nonnegative for
-#'   Logit.
-#' @param mcDelta Proportional marginal-cost changes in the post state.
-#' @param subset Logical vector of active post products.
-#' @param priceStart Positive starting prices for equilibrium solvers.
-#' @param labels Product labels.
-#' @param weights Nonnegative calibration weights.
-#' @param alpha Positive magnitude. A signed output slope of -1.5 requires 1.5 here.
-#' @param gamma Optional CES elasticity, which must exceed one.
-#' @param price_domain Input Logit Bertrand and Cournot default to finite real counterfactual rates.
-#'   Set \code{price_domain = "positive"} to require positive rates.
-#'   Output markets and CES use the positive domain.
-#' @param control.slopes,control.equ Named calibration and equilibrium solver
-#'   controls. Set \code{control.equ$implicitCheck = FALSE} to skip the
-#'   optional nested implicit equilibrium diagnostic while retaining all
-#'   analytic and baseline reproduction checks. Use
-#'   \code{checkEquilibrium(object, level = "full")} to run independent
-#'   price and follower-response comparisons on demand.
-#' @param ... Reserved arguments; unsupported demand controls are rejected.
+#' @noRd
 #' @export
 stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
                         ownerPre, ownerPost = ownerPre, leadersPre,
@@ -326,8 +273,7 @@ stackelberg <- function(prices, shares, margins = rep(NA_real_, length(prices)),
     stop("CES post marginal costs must be finite and positive on active products")
 }
 
-#' Apply ownership and proportional marginal-cost counterfactuals.
-#' @rdname StackelbergLogit
+#' @noRd
 #' @export
 stackelberg_simulate <- function(object, ownerPost = object@firmOwnerPost,
                                  leadersPost = NULL, mcDelta = object@mcDelta,

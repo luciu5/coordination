@@ -32,6 +32,12 @@ cover repeated games in which future punishment can deter undercutting.
 | Observed prices, shares and margins | Fit a price leadership equilibrium (PLE) | `ple()` or `ple.blp()` |
 | Known Logit demand and costs | Find the leader's most profitable sustainable markup | `ple_equilibrium()` |
 
+For Stackelberg and core-fringe games, choose the game with
+`coordination::role_spec()` and pass the specification and baseline data to
+`coordination::calibrate_model()`. The direct constructors fit the same games.
+Use `antitrust::simulate()` for changes and `compare()` for solved predictions.
+Use `antitrust::calibrate()` for the simultaneous Bertrand benchmark.
+
 ## Start from unilateral incentives
 
 Write $q_j(p)$ for demand, $c_j$ for marginal cost and $J_f$ for the

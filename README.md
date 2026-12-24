@@ -46,6 +46,12 @@ their own scenario arguments and results. For the noncooperative role model,
 qualify `coordination::stackelberg()` because antitrust also exports a quantity
 model named `stackelberg()`.
 
+For Stackelberg and core-fringe games, choose the game with
+`coordination::role_spec()` and pass the specification and baseline data to
+`coordination::calibrate_model()`. The direct constructors fit the same games.
+Use `antitrust::simulate()` for changes and `compare()` for solved predictions.
+Use `antitrust::calibrate()` for the simultaneous Bertrand benchmark.
+
 ## A small ownership scenario
 
 A and B set prices strategically. C and D take the market demand index as
@@ -72,7 +78,7 @@ compares the four games and checks their pricing conditions.
 ## Task guides
 
 Coordination's source guides are linked below. The
-[antitrust R-universe page](https://oligopod.r-universe.dev/antitrust) provides
+[antitrust documentation site](https://oligopod.github.io/antitrust/) provides
 rendered guides for the shared dependency. An ordinary installation does not
 require a document builder.
 
@@ -85,6 +91,12 @@ require a document builder.
 
 ## Model-specific notes
 
+- **Discount factors.** Supplied `ple()` timing factors must be strictly
+  between zero and one. Grim Trigger also permits zero.
+- **Margin diagnostics.** Price leadership reports implied minus observed
+  proportional margins. Core-fringe calibration reports observed minus implied.
+  A difference of 0.01 is one percentage point. For Bertrand models,
+  `antitrust::calcDiagnostics()` reports 100 times (1 - observed / implied).
 - **BLP support.** Price leadership supports BLP demand. Grim Trigger supports
   Logit and CES (including nested and ALM), linear, and log-linear demand; BLP
   is excluded because a stationary portfolio price can miss a profitable

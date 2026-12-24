@@ -63,8 +63,9 @@ stackelberg_simulate(object,
   \item{insideSize}{Observed inside quantity for Logit and inside expenditure
     (nominal market size) for CES.}
   \item{normIndex}{Must be \code{NA}; this API uses an explicit outside good.}
-  \item{priceOutside}{Fixed outside-good price; CES defaults to 1 and requires
-    a strictly positive value when supplied.}
+  \item{priceOutside}{Fixed outside-good price. The displayed default of zero
+    applies to Logit. For \code{demand = "ces"}, omit \code{priceOutside}
+    to use 1 or supply a strictly positive price. Explicit zero is invalid.}
   \item{mcDelta}{Proportional marginal-cost/value changes for the post state.}
   \item{revenueRetentionPre,revenueRetentionPost}{Positive finite fractions of
     gross revenue retained by each product's seller. Values above one denote

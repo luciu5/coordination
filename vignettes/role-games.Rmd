@@ -29,6 +29,12 @@ prices in currency per unit and inside quantity per period.
 | Core-fringe | Core firms choose simultaneously; fringe products use atomistic conditions |
 | PLE | A coordinating coalition faces incentive constraints and a best-responding fringe |
 
+For Stackelberg and core-fringe games, choose the game with
+`coordination::role_spec()` and pass the specification and baseline data to
+`coordination::calibrate_model()`. The direct constructors fit the same games.
+Use `antitrust::simulate()` for changes and `compare()` for solved predictions.
+Use `antitrust::calibrate()` for the simultaneous Bertrand benchmark.
+
 ## A leader and its followers
 
 Four single-product firms (`A` through `D`) have unconditional quantity shares
