@@ -1,3 +1,8 @@
+# coordination 0.1.1.9006
+
+- Use `pre = TRUE` for the state immediately before a counterfactual step and
+  `pre = FALSE` for its outcome. Existing defaults are unchanged.
+
 # coordination 0.1.1.9005
 
 - Verify post-integration Grim Trigger payoffs using the active products.

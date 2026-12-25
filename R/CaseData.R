@@ -33,7 +33,7 @@
 #'   margins = 1 - cost / price, ownerPre = brewer, ownerPost = post,
 #'   coalitionPre = 1:3, coalitionPost = 1:3, leader = "ABI"))
 #' fitted <- vapply(c(TRUE, FALSE), function(pre) {
-#'   calcSupermarkup(fit, preMerger = pre, constrained = TRUE)
+#'   calcSupermarkup(fit, pre = pre, constrained = TRUE)
 #' }, numeric(1))
 #' data.frame(period = c("Before", "After"), fitted, paper = c(1.20, 1.73))
 "millerCoors"

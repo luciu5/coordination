@@ -69,7 +69,7 @@ knitr::kable(data.frame(product = product_labels,
   price_post = antitrust::calcPrices(leader_merger, FALSE),
   q_pre = antitrust::calcQuantities(leader_fit, TRUE),
   q_post = antitrust::calcQuantities(leader_merger, FALSE)), digits = 3, row.names = FALSE)
-coordination::stackelberg_residuals(leader_merger, preMerger = FALSE)$max
+coordination::stackelberg_residuals(leader_merger, pre = FALSE)$max
 ```
 
 A remains the leader after acquiring B's product. Prices and quantities change
@@ -93,7 +93,7 @@ knitr::kable(data.frame(product = product_labels,
   price_post = antitrust::calcPrices(core_merger, FALSE),
   q_pre = antitrust::calcQuantities(core_fit, TRUE),
   q_post = antitrust::calcQuantities(core_merger, FALSE)), digits = 3, row.names = FALSE)
-coordination::core_fringe_residuals(core_merger, preMerger = FALSE)$max
+coordination::core_fringe_residuals(core_merger, pre = FALSE)$max
 ```
 
 With unchanged marginal costs, C and D keep their prices at 11 and 9 because

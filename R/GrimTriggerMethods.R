@@ -44,10 +44,10 @@ NULL
 #'   not yet verify the best deviation and punishment prices for this demand.
 #'   Logit joint pricing of every active product requires an outside good
 #'   for a finite interior optimum.
-#' @param preMerger Select the baseline (\code{TRUE}) or the post-merger
+#' @param pre Select the state immediately before the current step (\code{TRUE}) or its
 #'   outcome (\code{FALSE}). An \code{AntitrustFit} supplies the baseline.
 #'   To evaluate a merger, call \code{antitrust::simulate()} and pass its
-#'   solved result with \code{preMerger = FALSE}. After product combination,
+#'   solved result with \code{pre = FALSE}. After product combination,
 #'   use the replacement product's index in the solved lineup and supply one
 #'   discount factor per stored product. Exited offerings are inactive.
 #' @param coalition A length c vector of integers indicating the index of the products participating in the coalition.
@@ -83,8 +83,8 @@ setGeneric (
 #' @rdname GrimTrigger-methods
 #' @export
 setMethod("calcProducerSurplusGrimTrigger", "AntitrustFit",
-          function(object, coalition, discount, preMerger = TRUE, isCollusion = FALSE, ...) {
-  if (!isTRUE(preMerger)) {
+          function(object, coalition, discount, pre = TRUE, isCollusion = FALSE, ...) {
+  if (!isTRUE(pre)) {
     stop("An AntitrustFit describes the baseline market. ",
          "For post-merger payoffs, call antitrust::simulate() and use the solved model.",
          call. = FALSE)
@@ -93,7 +93,7 @@ setMethod("calcProducerSurplusGrimTrigger", "AntitrustFit",
     stop("Grim Trigger requires an ordinary static Bertrand demand fit", call. = FALSE)
   }
   calcProducerSurplusGrimTrigger(object@model, coalition = coalition, discount = discount,
-                               preMerger = TRUE, isCollusion = isCollusion, ...)
+                               pre = TRUE, isCollusion = isCollusion, ...)
 })
 
 
@@ -112,7 +112,7 @@ grim_check_joint_pricing <- function(object, ownership) {
 setMethod(
   f= "calcProducerSurplusGrimTrigger",
   signature= "Bertrand",
-  definition= function(object,coalition,discount,preMerger=TRUE,isCollusion=FALSE,...){
+  definition= function(object,coalition,discount,pre=TRUE,isCollusion=FALSE,...){
 
     # Other conduct subclasses can override calcPrices or price-cost recovery.
     if (methods::is(object, "LogitBLP"))
@@ -128,7 +128,7 @@ setMethod(
     promoted <- attr(object, "antitrust_subset_pre", exact = TRUE)
     if (isCollusion && !is.null(promoted))
       stop("Historical coalition recalibration needs the original observed market before promotion")
-    if (preMerger && !is.null(promoted) && !all(promoted)) {
+    if (pre && !is.null(promoted) && !all(promoted)) {
       # For a promoted market the measured baseline still contains every
       # product. Use the parent's masked scenario methods for the active game.
       object@subset <- promoted
@@ -136,14 +136,14 @@ setMethod(
       object@mcPost <- object@mcPre
       object@pricePost <- object@pricePre
       object <- antitrust::setRetention(object, retentionPost = antitrust::getRetention(object, TRUE))
-      preMerger <- FALSE
+      pre <- FALSE
     }
-    active <- if (preMerger) rep(TRUE, n) else object@subset
+    active <- if (pre) rep(TRUE, n) else object@subset
     if (!all(active) && methods::is(object, "Linear"))
       stop("Grim Trigger with linear or log-linear demand requires all products to remain active")
     coalition <- intersect(coalition, which(active))
     if (!length(coalition)) stop("No active coalition products")
-    field <- if (preMerger) "ownerPre" else "ownerPost"
+    field <- if (pre) "ownerPre" else "ownerPost"
     owner <- ple_owners(methods::slot(object, field))
     participants <- unique(owner[coalition])
     involved <- active & owner %in% participants
@@ -159,7 +159,7 @@ setMethod(
       # Pooling changes the calibration FOCs. Recover effective costs at
       # observed prices before applying the scenario's shocks and retention.
       object@pricePre <- object@prices
-      margin <- calcMargins(object, preMerger = TRUE, level = FALSE)
+      margin <- calcMargins(object, pre = TRUE, level = FALSE)
       direction <- if (object@output) 1 else -1
       object@mcPre <- object@prices * (1 - direction * margin)
       object <- antitrust::initialize_cost_state(object)
@@ -167,9 +167,9 @@ setMethod(
       object@mcPost <- calcMC(object, FALSE)
       object@ownerPre <- original
     }
-    priceField <- if (preMerger) "pricePre" else "pricePost"
-    cost <- if (preMerger) object@mcPre else object@mcPost
-    retention <- antitrust::getRetention(object, preMerger)
+    priceField <- if (pre) "pricePre" else "pricePost"
+    cost <- if (pre) object@mcPre else object@mcPost
+    retention <- antitrust::getRetention(object, pre)
     direction <- if (object@output) 1 else -1
     if ("mktSize" %in% methods::slotNames(object) && is.na(object@mktSize)) {
       warning("Missing market size: reporting profits per unit of market size")
@@ -177,7 +177,7 @@ setMethod(
     }
     profit <- function(p) {
       methods::slot(object, priceField) <- p
-      q <- calcQuantities(object, preMerger)
+      q <- calcQuantities(object, pre)
       direction * retention * (p - cost) * q
     }
     # Re-solve punishment under actual ownership, including after recalibration.
@@ -185,9 +185,9 @@ setMethod(
     ownership <- methods::slot(pooled, field)
     ownership[coalition, coalition] <- 1
     grim_check_joint_pricing(object, ownership[active, active, drop = FALSE])
-    punishment <- profit(calcPrices(object, preMerger, subset = active, ...))
+    punishment <- profit(calcPrices(object, pre, subset = active, ...))
     methods::slot(pooled, field) <- ownership
-    collusive <- calcPrices(pooled, preMerger, subset = active, ...)
+    collusive <- calcPrices(pooled, pre, subset = active, ...)
     cooperate <- profit(collusive)
     defect <- rep(NA_real_, n)
     IC <- rep(NA, n)
@@ -214,7 +214,7 @@ setMethod(
       if (methods::is(object, "Linear")) {
         evaluated <- object
         methods::slot(evaluated, priceField) <- deviating
-        if (any(calcQuantities(evaluated, preMerger)[active] < 0))
+        if (any(calcQuantities(evaluated, pre)[active] < 0))
           stop("Interior deviation implies negative quantities; a constrained boundary solve is required")
       }
       defect[j] <- profit(deviating)[j]

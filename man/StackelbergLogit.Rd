@@ -34,11 +34,11 @@ stackelberg(prices, shares, margins = rep(NA_real_, length(prices)), ownerPre,
   price_domain = NULL,
   revenueRetentionPre = rep(1, length(prices)),
   revenueRetentionPost = revenueRetentionPre, ...)
-stackelberg_followers(object, leaderActions, preMerger = TRUE, start = NULL,
+stackelberg_followers(object, leaderActions, pre = TRUE, start = NULL,
   subset = NULL)
-stackelberg_response(object, preMerger = TRUE,
+stackelberg_response(object, pre = TRUE,
   method = c("analytic", "implicit"))
-stackelberg_residuals(object, preMerger = TRUE, prices = NULL,
+stackelberg_residuals(object, pre = TRUE, prices = NULL,
   quantities = NULL)
 stackelberg_simulate(object,
   ownerPost = object@firmOwnerPost, leadersPost = NULL,
@@ -102,7 +102,7 @@ Output markets and CES use the positive domain.}
     follower first-order conditions F = 0 the matrix equals minus the inverse
     follower-action Jacobian times the leader-action Jacobian. Actions are
     prices for Bertrand and quantities for Cournot.}
-  \item{preMerger}{Whether the pre-intervention state is selected.}
+  \item{pre}{Select the state immediately before (TRUE) or after (FALSE) the current step.}
   \item{start}{Optional follower-action starting values.}
   \item{quantities}{Optional active or full quantity vector for Cournot
     residual diagnostics.}
@@ -124,6 +124,6 @@ fit <- coordination::stackelberg(
   ownerPre = c("A", "B", "C"), leadersPre = "A", alpha = 1.4
 )
 merged <- stackelberg_simulate(fit, ownerPost = c(Prod2 = "A"), leadersPost = "A")
-antitrust::calcPrices(merged, preMerger = FALSE)
-stackelberg_residuals(merged, preMerger = FALSE)$max
+antitrust::calcPrices(merged, pre = FALSE)
+stackelberg_residuals(merged, pre = FALSE)$max
 }

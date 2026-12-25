@@ -69,7 +69,7 @@
 #' ownership is unchanged. To separate a change in conduct from a transaction,
 #' solve a second scenario with unchanged ownership, costs, leader and coalition
 #' under the same timing. Compare the two post-state price vectors using
-#' \code{antitrust::calcPrices(fit, preMerger = FALSE)}. The price leadership
+#' \code{antitrust::calcPrices(fit, pre = FALSE)}. The price leadership
 #' vignette illustrates this comparison.
 #' With BLP, supply demand coefficients and integration information. Mean
 #' utilities are recovered or reused by antitrust. Without a coalition margin
@@ -177,7 +177,7 @@ ple <- function(
 #'
 #' @name leadership-results
 #' @param object A fitted PriceLeadership or PriceLeadershipBLP object.
-#' @param preMerger Select the pre-merger (TRUE) or post-merger state.
+#' @param pre Select the state immediately before (TRUE) or after (FALSE) the current step.
 #' @param ... For regime-specific prices, margins or surplus, pass
 #'   \code{firm} to identify a deviator. Other arguments are described below.
 #' @param regime Fitted leadership, ordinary Bertrand, joint pricing, or unilateral deviation.
@@ -227,10 +227,10 @@ setGeneric("calcPriceLeadershipParams", function(object, ...) standardGeneric("c
 #' @export
 setGeneric("calcSupermarkup", function(object, ...) standardGeneric("calcSupermarkup"))
 
-ple_state <- function(object, preMerger = TRUE, ...) {
+ple_state <- function(object, pre = TRUE, ...) {
   if (length(list(...))) stop("Unrecognized leadership result arguments")
   spec <- object@leadership
-  ans <- if (preMerger) spec$pre else spec$post
+  ans <- if (pre) spec$pre else spec$post
   ans$markupSourcePre <- spec$markupSource
   ans$timingSource <- spec$timingSource
   ans$calibrationStatusPre <- spec$status
@@ -239,15 +239,15 @@ ple_state <- function(object, preMerger = TRUE, ...) {
   ans$impliedSharesPre <- spec$impliedShares
   if (!is.null(spec$impliedShares))
     ans$shareResidualPre <- spec$impliedShares - ans$observedSharesPre
-  inactive <- if (preMerger) rep(FALSE, length(object@labels)) else !object@subset
+  inactive <- if (pre) rep(FALSE, length(object@labels)) else !object@subset
   ans$prices <- setNames(replace(ans$prices, inactive, NA_real_), object@labels)
   ans$bertrand <- setNames(replace(ans$bertrand, inactive, NA_real_), object@labels)
   ans
 }
-ple_prices <- function(object, preMerger = TRUE, regime = "constrained", firm = NULL, ...) {
+ple_prices <- function(object, pre = TRUE, regime = "constrained", firm = NULL, ...) {
   if (length(list(...))) stop("Unrecognized price regime arguments")
-  state <- ple_state(object, preMerger)
-  g <- ple_object_market(object, preMerger)
+  state <- ple_state(object, pre)
+  g <- ple_object_market(object, pre)
   p <- switch(match.arg(regime, c("constrained", "bertrand", "deviation", "coordination")),
     constrained = state$prices, bertrand = state$bertrand,
     deviation = {
@@ -260,14 +260,14 @@ ple_prices <- function(object, preMerger = TRUE, regime = "constrained", firm = 
     })
   setNames(replace(p, !g$active, NA_real_), object@labels)
 }
-ple_margins <- function(object, preMerger = TRUE, level = FALSE, ...) {
-  p <- ple_prices(object, preMerger, ...)
-  cost <- if (preMerger) object@mcPre else object@mcPost
+ple_margins <- function(object, pre = TRUE, level = FALSE, ...) {
+  p <- ple_prices(object, pre, ...)
+  cost <- if (pre) object@mcPre else object@mcPost
   (if (object@output) 1 else -1) * (p - cost) / if (level) 1 else p
 }
-ple_surplus <- function(object, preMerger = TRUE, ...) {
-  g <- ple_object_market(object, preMerger)
-  p <- ple_prices(object, preMerger, ...)
+ple_surplus <- function(object, pre = TRUE, ...) {
+  g <- ple_object_market(object, pre)
+  p <- ple_prices(object, pre, ...)
   size <- object@mktSize
   if (is.na(size)) {
     warning("Missing insideSize: reporting surplus per potential customer")
@@ -275,16 +275,16 @@ ple_surplus <- function(object, preMerger = TRUE, ...) {
   }
   setNames(replace(ple_profits(g, p) * size, !g$active, NA_real_), object@labels)
 }
-ple_supermarkup <- function(object, preMerger = TRUE, constrained = FALSE, ...) {
-  state <- ple_state(object, preMerger)
+ple_supermarkup <- function(object, pre = TRUE, constrained = FALSE, ...) {
+  state <- ple_state(object, pre)
   if (constrained) return(state$supermarkup)
   if (!is.null(state$unconstrained)) return(state$unconstrained)
-  ple_solution(ple_object_market(object, preMerger), .999999)$unconstrained
+  ple_solution(ple_object_market(object, pre), .999999)$unconstrained
 }
 #' @rdname leadership-results
 #' @export
-calcSlack <- function(object, preMerger = TRUE, ...) {
-  s <- ple_state(object, preMerger)
+calcSlack <- function(object, pre = TRUE, ...) {
+  s <- ple_state(object, pre)
   if (anyNA(s$timingParam)) {
     warning("Timing parameter not specified: returning one-period cooperation less deviation profit")
     return(setNames(s$payoffs[, "Coord"] - s$payoffs[, "Defect"], rownames(s$payoffs)))
@@ -350,8 +350,8 @@ setMethod("calcSlopes", "PriceLeadershipBLP", ple_calibrate)
 
 #' @rdname leadership-results
 #' @export
-setMethod("calcMC", "PriceLeadership", function(object, preMerger = TRUE) if (preMerger) object@mcPre else object@mcPost)
+setMethod("calcMC", "PriceLeadership", function(object, pre = TRUE) if (pre) object@mcPre else object@mcPost)
 
 #' @rdname leadership-results
 #' @export
-setMethod("calcMC", "PriceLeadershipBLP", function(object, preMerger = TRUE) if (preMerger) object@mcPre else object@mcPost)
+setMethod("calcMC", "PriceLeadershipBLP", function(object, pre = TRUE) if (pre) object@mcPre else object@mcPost)

@@ -150,11 +150,11 @@ setClass(
        lower = lower, upper = upper)
 }
 
-.cf_state <- function(object, preMerger, subset = NULL) {
+.cf_state <- function(object, pre, subset = NULL) {
   n <- length(object@shares)
-  if (is.null(subset)) subset <- .coord_chain_subset(object, preMerger)
+  if (is.null(subset)) subset <- .coord_chain_subset(object, pre)
   subset <- .cf_subset(subset, n)
-  state <- if (preMerger) {
+  state <- if (pre) {
     list(subset = subset, owner = object@firmOwnerPre, core = object@corePre,
          prices = object@pricePre, costs = object@mcPre)
   } else {
@@ -164,11 +164,11 @@ setClass(
   c(state, .cf_roles(state$owner, state$core, subset))
 }
 
-.cf_logit_root <- function(object, preMerger, subset, start = NULL) {
-  st <- .cf_state(object, preMerger, subset); n <- length(object@shares); a <- abs(object@slopes$alpha)
+.cf_logit_root <- function(object, pre, subset, start = NULL) {
+  st <- .cf_state(object, pre, subset); n <- length(object@shares); a <- abs(object@slopes$alpha)
   sigma <- if (isTRUE(object@output)) 1 else -1
   real <- .coordination_real_object(object)
-  if (is.null(start)) start <- if (preMerger) object@priceStart else object@pricePost
+  if (is.null(start)) start <- if (pre) object@priceStart else object@pricePost
   if (length(start) != n || any(!is.finite(start[subset])) ||
       (!real && any(start[subset] <= 0))) start <- object@prices
   start <- as.numeric(start[subset])
@@ -193,16 +193,16 @@ setClass(
                     ctl, "CoreFringe Logit", if (real) identity else exp)
 }
 
-.cf_logit_real_root <- function(object, preMerger, subset) {
+.cf_logit_real_root <- function(object, pre, subset) {
   if (identical(object@conduct, "bertrand")) {
-    st <- .cf_state(object, preMerger, subset)
+    st <- .cf_state(object, pre, subset)
     start <- as.numeric(st$costs) - 1 / abs(object@slopes$alpha)
     candidate <- object
     candidate@control.equ <- .coordination_set_price_domain(
       candidate@control.equ, "real")
-    return(.cf_logit_root(candidate, preMerger, subset, start = start))
+    return(.cf_logit_root(candidate, pre, subset, start = start))
   }
-  st <- .cf_state(object, preMerger, subset)
+  st <- .cf_state(object, pre, subset)
   z <- .coordination_logit_quantity_state(
     object, st$costs, st$owner, st$core, subset, game = "core_fringe"
   )
@@ -210,28 +210,28 @@ setClass(
   full <- st$prices
   full[subset] <- p
   tmp <- object
-  if (!preMerger) tmp@subset <- subset
+  if (!pre) tmp@subset <- subset
   if (!.coordination_real_object(tmp)) {
     tmp@control.equ <- .coordination_set_price_domain(
       tmp@control.equ, "real"
     )
   }
-  if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
-  dollar <- as.numeric(calcMargins(tmp, preMerger = preMerger, level = TRUE))
+  if (pre) tmp@pricePre <- full else tmp@pricePost <- full
+  dollar <- as.numeric(calcMargins(tmp, pre = pre, level = TRUE))
   price_foc <- p - st$costs[subset] + dollar[subset]
   if (any(!is.finite(price_foc)) || max(abs(price_foc)) > 2e-10) {
     stop("CoreFringe real Logit Cournot price FOC exceeds tolerance")
   }
-  diag <- core_fringe_residuals(tmp, preMerger)
+  diag <- core_fringe_residuals(tmp, pre)
   if (!is.finite(diag$max) || diag$max > 2e-7) {
     stop("CoreFringe real Logit Cournot residual exceeds tolerance")
   }
   p
 }
 
-.cf_ces_root <- function(object, preMerger, subset, start = NULL) {
-  st <- .cf_state(object, preMerger, subset); n <- length(object@shares); g <- object@slopes$gamma
-  if (is.null(start)) start <- if (preMerger) object@priceStart else object@pricePost
+.cf_ces_root <- function(object, pre, subset, start = NULL) {
+  st <- .cf_state(object, pre, subset); n <- length(object@shares); g <- object@slopes$gamma
+  if (is.null(start)) start <- if (pre) object@priceStart else object@pricePost
   if (length(start) != n || any(!is.finite(start[subset])) || any(start[subset] <= 0)) start <- object@prices
   start <- pmax(as.numeric(start[subset]), .Machine$double.eps^0.25)
   groups <- .coord_firms(st$owner, subset)
@@ -414,26 +414,26 @@ setMethod("calcSlopes", "CoreFringeCES", function(object, ...) {
   object
 })
 
-.cf_costs <- function(object, preMerger = TRUE) {
-  costs <- if (preMerger) object@mcPre else object@mcPost
+.cf_costs <- function(object, pre = TRUE) {
+  costs <- if (pre) object@mcPre else object@mcPost
   if (!length(costs)) stop("CoreFringe marginal costs are not initialized")
   setNames(costs, object@labels)
 }
 setMethod("calcMC", "CoreFringeLogit", .cf_costs)
 setMethod("calcMC", "CoreFringeCES", .cf_costs)
 
-setMethod("calcMargins", "CoreFringeLogit", function(object, preMerger = TRUE, level = FALSE) {
-  if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
-  st <- .cf_state(object, preMerger)
+setMethod("calcMargins", "CoreFringeLogit", function(object, pre = TRUE, level = FALSE) {
+  if (.coord_mixed_retention(object, pre)) return(.coord_retained_margins(object, pre, level))
+  st <- .cf_state(object, pre)
   d <- .coord_logit_shares(object, st$prices, st$subset)
   a <- abs(object@slopes$alpha)
   h <- .cf_logit_h(d, st$owner, st$core, object@conduct, st$subset)$h
   dollar <- h / a
   .coord_logit_margins(object, st, dollar, level)
 })
-setMethod("calcMargins", "CoreFringeCES", function(object, preMerger = TRUE, level = FALSE) {
-  if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
-  st <- .cf_state(object, preMerger)
+setMethod("calcMargins", "CoreFringeCES", function(object, pre = TRUE, level = FALSE) {
+  if (.coord_mixed_retention(object, pre)) return(.coord_retained_margins(object, pre, level))
+  st <- .cf_state(object, pre)
   d <- .ces_demand_from_prices(object, st$prices, st$subset)
   out <- .cf_ces_margins(d$revenue, st$owner, st$core, object@conduct, object@slopes$gamma, st$subset)$margins
   out[!st$subset] <- NA_real_
@@ -442,10 +442,10 @@ setMethod("calcMargins", "CoreFringeCES", function(object, preMerger = TRUE, lev
   out
 })
 
-setMethod("calcShares", "CoreFringeLogit", function(object, preMerger = TRUE,
+setMethod("calcShares", "CoreFringeLogit", function(object, pre = TRUE,
                                                     revenue = FALSE, ...) {
   if (isTRUE(revenue)) {
-    st <- .cf_state(object, preMerger)
+    st <- .cf_state(object, pre)
     if (any(st$prices[st$subset] <= 0)) {
       out <- rep(NA_real_, length(object@shares))
       names(out) <- object@labels
@@ -456,29 +456,29 @@ setMethod("calcShares", "CoreFringeLogit", function(object, preMerger = TRUE,
       return(out)
     }
   }
-  active <- .coord_chain_subset(object, preMerger)
-  if (preMerger && !all(active)) {
+  active <- .coord_chain_subset(object, pre)
+  if (pre && !all(active)) {
     return(.coord_promoted_logit_shares(object, active, revenue))
   }
   callNextMethod()
 })
 
-setMethod("calcPrices", "CoreFringeLogit", function(object, preMerger = TRUE, isMax = FALSE, subset, ...) {
+setMethod("calcPrices", "CoreFringeLogit", function(object, pre = TRUE, isMax = FALSE, subset, ...) {
   if (isTRUE(isMax)) stop("isMax = TRUE is not implemented for CoreFringeLogit")
-  if (missing(subset)) subset <- .coord_chain_subset(object, preMerger)
+  if (missing(subset)) subset <- .coord_chain_subset(object, pre)
   subset <- .cf_subset(subset, length(object@shares))
-  if (.coord_mixed_retention(object, preMerger, subset)) {
-    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
+  if (.coord_mixed_retention(object, pre, subset)) {
+    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, pre, subset)
     names(out) <- object@labels; return(out)
   }
   if (.coordination_real_object(object)) {
-    p <- .cf_logit_real_root(object, preMerger, subset)
+    p <- .cf_logit_real_root(object, pre, subset)
   } else {
-    positive <- try(.cf_logit_root(object, preMerger, subset), silent = TRUE)
+    positive <- try(.cf_logit_root(object, pre, subset), silent = TRUE)
     if (inherits(positive, "try-error") && !isTRUE(object@output)) {
-      real <- try(.cf_logit_real_root(object, preMerger, subset), silent = TRUE)
+      real <- try(.cf_logit_real_root(object, pre, subset), silent = TRUE)
       .coordination_rethrow_or_classify(
-        positive, real, object, preMerger, which(subset)
+        positive, real, object, pre, which(subset)
       )
     }
     if (inherits(positive, "try-error")) {
@@ -487,22 +487,22 @@ setMethod("calcPrices", "CoreFringeLogit", function(object, preMerger = TRUE, is
     p <- positive
   }
   out <- rep(NA_real_, length(object@shares)); out[subset] <- p
-  if (preMerger && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
+  if (pre && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
   names(out) <- object@labels
   out
 })
-setMethod("calcPrices", "CoreFringeCES", function(object, preMerger = TRUE, isMax = FALSE, subset, ...) {
+setMethod("calcPrices", "CoreFringeCES", function(object, pre = TRUE, isMax = FALSE, subset, ...) {
   if (isTRUE(isMax)) stop("isMax = TRUE is not implemented for CoreFringeCES")
-  if (missing(subset)) subset <- .coord_chain_subset(object, preMerger)
+  if (missing(subset)) subset <- .coord_chain_subset(object, pre)
   subset <- .cf_subset(subset, length(object@shares))
-  if (.coord_mixed_retention(object, preMerger, subset)) {
-    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
+  if (.coord_mixed_retention(object, pre, subset)) {
+    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, pre, subset)
     names(out) <- object@labels; return(out)
   }
-  p <- .cf_ces_root(object, preMerger, subset)
+  p <- .cf_ces_root(object, pre, subset)
   out <- rep(NA_real_, length(object@shares))
   out[subset] <- p
-  if (preMerger && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
+  if (pre && all(.coord_chain_subset(object, TRUE))) out[!subset] <- object@prices[!subset]
   names(out) <- object@labels
   out
 })
@@ -511,9 +511,9 @@ setMethod("calcPrices", "CoreFringeCES", function(object, preMerger = TRUE, isMa
 # for Bertrand/Cournot, while CES reports the equivalent Lerner FOC wedge.
 #' @noRd
 #' @export
-core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
+core_fringe_residuals <- function(object, pre = TRUE, prices = NULL) {
   if (!methods::is(object, "CoreFringeLogit") && !methods::is(object, "CoreFringeCES")) stop("object must be a CoreFringeLogit or CoreFringeCES")
-  st <- .cf_state(object, preMerger); n <- length(object@shares)
+  st <- .cf_state(object, pre); n <- length(object@shares)
   allowReal <- methods::is(object, "CoreFringeLogit") &&
     .coordination_real_object(object)
   if (!is.null(prices)) {
@@ -528,10 +528,10 @@ core_fringe_residuals <- function(object, preMerger = TRUE, prices = NULL) {
     })
     full <- st$prices; full[st$subset] <- p
   } else full <- st$prices
-  if (.coord_mixed_retention(object, preMerger, st$subset)) {
+  if (.coord_mixed_retention(object, pre, st$subset)) {
     tmp <- object
-    if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
-    raw <- full - st$costs - .coord_retained_margins(tmp, preMerger, TRUE)
+    if (pre) tmp@pricePre <- full else tmp@pricePost <- full
+    raw <- full - st$costs - .coord_retained_margins(tmp, pre, TRUE)
     core <- raw[st$coreProducts]; fringe <- raw[st$fringeProducts]; all <- raw[st$subset]
     nr <- all / pmax(abs(full[st$subset]), 1)
     return(list(core = core, fringe = fringe, all = all,

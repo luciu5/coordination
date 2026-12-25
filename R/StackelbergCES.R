@@ -8,9 +8,9 @@ NULL
 # expenditure normalization.  In particular, no Logit quantity-share formula
 # is reused for CES calibration or strategic derivatives.
 
-.ces_active_state <- function(object, preMerger = TRUE, subset = NULL) {
-  subset <- .sk_active(object, preMerger, subset)
-  st <- .sk_state(object, preMerger, subset)
+.ces_active_state <- function(object, pre = TRUE, subset = NULL) {
+  subset <- .sk_active(object, pre, subset)
+  st <- .sk_state(object, pre, subset)
   list(subset = subset, owner = st$owner, leaders = st$leaders,
        prices = st$prices, costs = st$costs,
        gamma = .ces_gamma(object), E = as.numeric(object@mktSize),
@@ -229,16 +229,16 @@ setMethod("calcSlopes", "StackelbergCES", function(object, ...) {
 })
 
 #' @rdname StackelbergLogit
-setMethod("calcMC", "StackelbergCES", function(object, preMerger = TRUE) {
-  mc <- if (preMerger) object@mcPre else object@mcPost
+setMethod("calcMC", "StackelbergCES", function(object, pre = TRUE) {
+  mc <- if (pre) object@mcPre else object@mcPost
   if (!length(mc)) stop("Stackelberg CES marginal costs are not initialized")
   names(mc) <- object@labels; mc
 })
 
 #' @rdname StackelbergLogit
-setMethod("calcMargins", "StackelbergCES", function(object, preMerger = TRUE, level = FALSE) {
-  if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
-  st <- .ces_active_state(object, preMerger)
+setMethod("calcMargins", "StackelbergCES", function(object, pre = TRUE, level = FALSE) {
+  if (.coord_mixed_retention(object, pre)) return(.coord_retained_margins(object, pre, level))
+  st <- .ces_active_state(object, pre)
   d <- .ces_demand_from_prices(object, st$prices, st$subset)
   m <- .ces_multipliers(d$revenue, st$owner, st$leaders, st$gamma,
                         object@conduct, st$subset)
@@ -249,9 +249,9 @@ setMethod("calcMargins", "StackelbergCES", function(object, preMerger = TRUE, le
 })
 
 # Raw CES profit derivatives use the demand Jacobian or inverse demand.
-.ces_raw_foc <- function(object, action, preMerger = TRUE, subset = NULL,
-                         st = .ces_active_state(object, preMerger, subset),
-                         retention = .coord_retention(object, preMerger),
+.ces_raw_foc <- function(object, action, pre = TRUE, subset = NULL,
+                         st = .ces_active_state(object, pre, subset),
+                         retention = .coord_retention(object, pre),
                          groups = .coord_firms(st$owner, st$subset)) {
   ix <- groups$active
   a <- rep(NA_real_, length(st$owner))
@@ -273,14 +273,14 @@ setMethod("calcMargins", "StackelbergCES", function(object, preMerger = TRUE, le
   as.numeric(retention[ix] * (p - st$costs[ix] - p / st$gamma) - b * p * Rf)
 }
 
-.ces_direct_gradients <- function(object, preMerger = TRUE, subset = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); subset <- st$subset; active <- which(subset)
+.ces_direct_gradients <- function(object, pre = TRUE, subset = NULL) {
+  st <- .ces_active_state(object, pre, subset); subset <- st$subset; active <- which(subset)
   d <- if (object@conduct == "bertrand") .ces_demand_from_prices(object, st$prices, subset) else {
     q <- rep(NA_real_, length(object@shares)); dd <- .ces_demand_from_prices(object, st$prices, subset)
     q[subset] <- dd$quantities[subset]; .ces_demand_from_quantities(object, q, subset)
   }
   firms <- intersect(st$leaders, unique(st$owner[active])); ans <- list()
-  retention <- .coord_retention(object, preMerger)
+  retention <- .coord_retention(object, pre)
   if (object@conduct == "bertrand") {
     for (f in firms) {
       own <- which(subset & st$owner == f); v <- numeric(length(active))
@@ -307,12 +307,12 @@ setMethod("calcMargins", "StackelbergCES", function(object, preMerger = TRUE, le
   list(values = ans, active = active, leaders = firms)
 }
 
-.ces_reduced_leader_foc <- function(object, preMerger = TRUE, subset = NULL, R = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); subset <- st$subset; active <- which(subset)
+.ces_reduced_leader_foc <- function(object, pre = TRUE, subset = NULL, R = NULL) {
+  st <- .ces_active_state(object, pre, subset); subset <- st$subset; active <- which(subset)
   li <- active[st$owner[active] %in% st$leaders]; fi <- active[!(st$owner[active] %in% st$leaders)]
   if (!length(li)) return(numeric(0))
-  if (is.null(R)) R <- .ces_stackelberg_response(object, preMerger, "analytic")
-  dg <- .ces_direct_gradients(object, preMerger, subset)$values
+  if (is.null(R)) R <- .ces_stackelberg_response(object, pre, "analytic")
+  dg <- .ces_direct_gradients(object, pre, subset)$values
   out <- numeric(length(li)); names(out) <- object@labels[li]
   for (kk in seq_along(li)) {
     k <- li[kk]; f <- st$owner[k]; direct <- dg[[f]]

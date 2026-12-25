@@ -48,7 +48,7 @@ merged <- antitrust::simulate(fit, merger)
 coalition <- c(1, 3)
 discount <- rep(.8, length(product_labels))
 pre <- calcProducerSurplusGrimTrigger(fit, coalition, discount)
-post <- calcProducerSurplusGrimTrigger(merged, coalition, discount, preMerger = FALSE)
+post <- calcProducerSurplusGrimTrigger(merged, coalition, discount, pre = FALSE)
 knitr::kable(pre, digits = 3)
 ```
 
@@ -117,7 +117,7 @@ to reprice its entire portfolio.
 
 ```{r coalition-scope}
 wide_pre <- calcProducerSurplusGrimTrigger(fit, 1:3, discount)
-wide_post <- calcProducerSurplusGrimTrigger(merged, 1:4, discount, preMerger = FALSE)
+wide_post <- calcProducerSurplusGrimTrigger(merged, 1:4, discount, pre = FALSE)
 wide <- rbind(portfolio_payoffs(wide_pre, owners_pre, "before"),
               portfolio_payoffs(wide_post, owners_post, "after"))
 scope <- rbind(data.frame(agreement = "Products 1 and 3", portfolio_results[names(wide)]),

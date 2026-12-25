@@ -20,11 +20,11 @@ NULL
 }
 
 # Joint price equations and dispatch.
-.sk_price_root <- function(object, preMerger, subset, start = NULL, ...) {
+.sk_price_root <- function(object, pre, subset, start = NULL, ...) {
   n <- length(object@shares)
-  st <- .sk_state(object, preMerger, subset)
+  st <- .sk_state(object, pre, subset)
   real <- .coordination_real_object(object)
-  if (is.null(start)) start <- if (preMerger) object@priceStart else {
+  if (is.null(start)) start <- if (pre) object@priceStart else {
     p <- object@pricePost
     if (length(p) != n || any(!is.finite(p[subset])) ||
         (!real && any(p[subset] <= 0))) object@priceStart else p
@@ -64,14 +64,14 @@ NULL
                     "Stackelberg", if (real) identity else exp, tolerance = 2e-10)
 }
 
-.sk_logit_real_root <- function(object, preMerger, subset) {
+.sk_logit_real_root <- function(object, pre, subset) {
   object@control.equ <- .coordination_set_price_domain(object@control.equ, "real")
-  if (identical(object@conduct, "bertrand")) return(.sk_price_root(object, preMerger, subset))
-  .sk_cournot_firm_root(object, preMerger, subset)
+  if (identical(object@conduct, "bertrand")) return(.sk_price_root(object, pre, subset))
+  .sk_cournot_firm_root(object, pre, subset)
 }
 
-.sk_cournot_firm_root <- function(object, preMerger, subset) {
-  st <- .sk_state(object, preMerger, subset)
+.sk_cournot_firm_root <- function(object, pre, subset) {
+  st <- .sk_state(object, pre, subset)
   z <- .coordination_logit_quantity_state(
     object, st$costs, st$owner, st$leaders, subset, game = "stackelberg"
   )
@@ -79,25 +79,25 @@ NULL
   full <- st$prices
   full[subset] <- p
   tmp <- object
-  if (!preMerger) tmp@subset <- subset
-  if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
-  dollar <- as.numeric(calcMargins(tmp, preMerger = preMerger, level = TRUE))
+  if (!pre) tmp@subset <- subset
+  if (pre) tmp@pricePre <- full else tmp@pricePost <- full
+  dollar <- as.numeric(calcMargins(tmp, pre = pre, level = TRUE))
   price_foc <- p - st$costs[subset] - (if (object@output) 1 else -1) * dollar[subset]
   if (any(!is.finite(price_foc)) || max(abs(price_foc)) > 2e-10) {
     stop("Stackelberg Logit Cournot price FOC exceeds tolerance")
   }
-  diag <- stackelberg_residuals(tmp, preMerger)
+  diag <- stackelberg_residuals(tmp, pre)
   if (!is.finite(diag$max) || diag$max > 2e-7) {
     stop("Stackelberg Logit Cournot residual exceeds tolerance")
   }
   p
 }
 
-.ces_price_root <- function(object, preMerger, subset, start = NULL, ...) {
-  st <- .ces_active_state(object, preMerger, subset)
+.ces_price_root <- function(object, pre, subset, start = NULL, ...) {
+  st <- .ces_active_state(object, pre, subset)
   n <- length(object@shares)
   if (is.null(start)) {
-    start <- if (preMerger) object@priceStart else object@prices
+    start <- if (pre) object@priceStart else object@prices
     if (length(start) != n || any(!is.finite(start[subset])) || any(start[subset] <= 0)) start <- object@prices
   }
   start <- as.numeric(start)[subset]; costs <- st$costs[subset]
@@ -124,41 +124,41 @@ NULL
 #' Solve the closed-form Stackelberg price equations.
 #' @rdname StackelbergLogit
 #' @export
-setMethod("calcPrices", "StackelbergLogit", function(object, preMerger = TRUE,
+setMethod("calcPrices", "StackelbergLogit", function(object, pre = TRUE,
                                                        isMax = FALSE, subset,
                                                        method = c("analytic", "implicit"), ...) {
-  subset <- .sk_active(object, preMerger, subset)
+  subset <- .sk_active(object, pre, subset)
   method <- match.arg(method)
-  if (.coord_mixed_retention(object, preMerger, subset)) {
+  if (.coord_mixed_retention(object, pre, subset)) {
     out <- rep(NA_real_, length(subset))
-    out[subset] <- .coord_retained_root(object, preMerger, subset)
+    out[subset] <- .coord_retained_root(object, pre, subset)
     names(out) <- object@labels
     return(out)
   }
   if (.coordination_real_object(object)) {
     p <- if (method == "implicit") {
-      .sk_implicit_price_root(object, preMerger, subset)
+      .sk_implicit_price_root(object, pre, subset)
     } else {
-      .sk_logit_real_root(object, preMerger, subset)
+      .sk_logit_real_root(object, pre, subset)
     }
   } else {
     positive <- try(
       if (method == "implicit") {
-        .sk_implicit_price_root(object, preMerger, subset)
+        .sk_implicit_price_root(object, pre, subset)
       } else if (object@conduct == "cournot") {
-        firm <- try(.sk_cournot_firm_root(object, preMerger, subset), silent = TRUE)
+        firm <- try(.sk_cournot_firm_root(object, pre, subset), silent = TRUE)
         if (!inherits(firm, "try-error") && all(firm > 0)) firm else
-          .sk_price_root(object, preMerger, subset, ...)
+          .sk_price_root(object, pre, subset, ...)
       } else {
-        .sk_price_root(object, preMerger, subset, ...)
+        .sk_price_root(object, pre, subset, ...)
       },
       silent = TRUE
     )
     if (inherits(positive, "try-error") && !isTRUE(object@output) &&
         method == "analytic") {
-      real <- try(.sk_logit_real_root(object, preMerger, subset), silent = TRUE)
+      real <- try(.sk_logit_real_root(object, pre, subset), silent = TRUE)
       .coordination_rethrow_or_classify(
-        positive, real, object, preMerger, which(subset)
+        positive, real, object, pre, which(subset)
       )
     }
     if (inherits(positive, "try-error")) {
@@ -173,23 +173,23 @@ setMethod("calcPrices", "StackelbergLogit", function(object, preMerger = TRUE,
 })
 
 #' @rdname StackelbergLogit
-setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
+setMethod("calcPrices", "StackelbergCES", function(object, pre = TRUE,
                                                        isMax = FALSE, subset,
                                                        method = c("analytic", "implicit"), ...) {
-  subset <- .sk_active(object, preMerger, subset); method <- match.arg(method)
-  if (.coord_mixed_retention(object, preMerger, subset)) {
-    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, preMerger, subset)
+  subset <- .sk_active(object, pre, subset); method <- match.arg(method)
+  if (.coord_mixed_retention(object, pre, subset)) {
+    out <- rep(NA_real_, length(subset)); out[subset] <- .coord_retained_root(object, pre, subset)
     names(out) <- object@labels; return(out)
   }
-  p <- if (method == "implicit") .ces_implicit_price_root(object, preMerger, subset) else
-    .ces_price_root(object, preMerger, subset, ...)
+  p <- if (method == "implicit") .ces_implicit_price_root(object, pre, subset) else
+    .ces_price_root(object, pre, subset, ...)
   out <- rep(NA_real_, length(object@shares)); out[subset] <- p
   names(out) <- object@labels; out
 })
 
 # Independent leader equations with a nested follower equilibrium.
-.sk_implicit_price_root <- function(object, preMerger, subset) {
-  st <- .sk_state(object, preMerger, subset)
+.sk_implicit_price_root <- function(object, pre, subset) {
+  st <- .sk_state(object, pre, subset)
   real_bertrand <- .coordination_real_object(object) &&
     identical(object@conduct, "bertrand")
   li <- which(subset & st$owner %in% st$leaders)
@@ -197,36 +197,36 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
   n <- length(object@shares); M <- object@mktSize
   if (!length(li)) {
     return(if (.coordination_real_object(object)) {
-      .sk_logit_real_root(object, preMerger, subset)
+      .sk_logit_real_root(object, pre, subset)
     } else {
-      .sk_price_root(object, preMerger, subset)
+      .sk_price_root(object, pre, subset)
     })
   }
   if (object@conduct == "bertrand") {
-    p0 <- if (preMerger) object@priceStart else object@pricePost
+    p0 <- if (pre) object@priceStart else object@pricePost
     if (length(p0) != n || any(!is.finite(p0[li])) ||
         (!real_bertrand && any(p0[li] <= 0))) p0 <- object@prices
     start <- p0[li]
   } else {
-    s0 <- calcShares(object, preMerger, revenue = FALSE)
+    s0 <- calcShares(object, pre, revenue = FALSE)
     start <- M * s0[li]
   }
   candidate <- function(a) {
     z <- try({
       if (object@conduct == "bertrand") {
-        ff <- stackelberg_followers(object, a, preMerger = preMerger, subset = subset)
+        ff <- stackelberg_followers(object, a, pre = pre, subset = subset)
         p <- ff$prices
         q <- ff$quantities
       } else {
-        q <- .sk_cournot_follower_solution(object, a, preMerger, subset)
+        q <- .sk_cournot_follower_solution(object, a, pre, subset)
         s <- q / M
         p <- object@priceOutside + (log(s / (1 - sum(s))) - object@slopes$meanval) / .sk_beta(object)
       }
       tmp <- object
-      if (!preMerger) tmp@subset <- subset
-      if (preMerger) tmp@pricePre <- p else tmp@pricePost <- p
-      R <- .sk_implicit_response_at(tmp, preMerger, subset)
-      g <- .sk_leader_foc_with_response(tmp, preMerger, subset, R = R)
+      if (!pre) tmp@subset <- subset
+      if (pre) tmp@pricePre <- p else tmp@pricePost <- p
+      R <- .sk_implicit_response_at(tmp, pre, subset)
+      g <- .sk_leader_foc_with_response(tmp, pre, subset, R = R)
       scale <- if (object@conduct == "bertrand") {
         q[li]
       } else if (.coordination_real_object(object)) {
@@ -255,13 +255,13 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
 # each proposed leader action.  This route deliberately uses the raw-profit
 # Jacobian response, so it is an independent diagnostic of the closed-form
 # joint price equations used by the analytic route.
-.ces_implicit_price_root <- function(object, preMerger, subset) {
-  st <- .ces_active_state(object, preMerger, subset); n <- length(object@shares)
+.ces_implicit_price_root <- function(object, pre, subset) {
+  st <- .ces_active_state(object, pre, subset); n <- length(object@shares)
   active <- which(subset); li <- active[st$owner[active] %in% st$leaders]
   fi <- active[!(st$owner[active] %in% st$leaders)]
-  if (!length(li) || !length(fi)) return(.ces_price_root(object, preMerger, subset))
+  if (!length(li) || !length(fi)) return(.ces_price_root(object, pre, subset))
   if (object@conduct == "bertrand") {
-    start <- if (preMerger) object@priceStart else object@pricePost
+    start <- if (pre) object@priceStart else object@pricePost
     if (length(start) != n || any(!is.finite(start[li])) || any(start[li] <= 0)) start <- object@prices
     start <- start[li]
   } else {
@@ -269,14 +269,14 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
     start <- dd$quantities[li]
   }
   candidate <- function(a) {
-    ff <- try(.ces_stackelberg_followers(object, a, preMerger = preMerger,
+    ff <- try(.ces_stackelberg_followers(object, a, pre = pre,
                                          subset = subset), silent = TRUE)
     if (inherits(ff, "try-error")) return(list(eq = rep(1e6, length(li)), p = rep(NA_real_, n), q = rep(NA_real_, n)))
     tmp <- object
-    if (preMerger) tmp@pricePre <- ff$prices else tmp@pricePost <- ff$prices
-    R <- try(.sk_implicit_response_at(tmp, preMerger, subset), silent = TRUE)
+    if (pre) tmp@pricePre <- ff$prices else tmp@pricePost <- ff$prices
+    R <- try(.sk_implicit_response_at(tmp, pre, subset), silent = TRUE)
     if (inherits(R, "try-error")) return(list(eq = rep(1e6, length(li)), p = ff$prices, q = ff$quantities))
-    g <- try(.ces_reduced_leader_foc(tmp, preMerger, subset, R = R), silent = TRUE)
+    g <- try(.ces_reduced_leader_foc(tmp, pre, subset, R = R), silent = TRUE)
     if (inherits(g, "try-error") || any(!is.finite(g))) return(list(eq = rep(1e6, length(li)), p = ff$prices, q = ff$quantities))
     scale <- if (object@conduct == "bertrand") ff$quantities[li] else ff$prices[li]
     list(eq = as.numeric(g) / pmax(scale, .Machine$double.xmin), p = ff$prices, q = ff$quantities)
@@ -317,9 +317,9 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
 
 # Follower equilibria conditional on leader actions.
 .sk_cournot_follower_solution <- function(object, leaderQuantities,
-                                          preMerger = TRUE, subset = NULL) {
-  subset <- .sk_active(object, preMerger, subset)
-  st <- .sk_state(object, preMerger, subset)
+                                          pre = TRUE, subset = NULL) {
+  subset <- .sk_active(object, pre, subset)
+  st <- .sk_state(object, pre, subset)
   n <- length(object@shares); M <- object@mktSize
   beta <- .sk_beta(object)
   li <- which(subset & st$owner %in% st$leaders)
@@ -380,17 +380,17 @@ setMethod("calcPrices", "StackelbergCES", function(object, preMerger = TRUE,
 #' @param subset Optional logical post-state active-product vector. Partial
 #'   pre-merger subsets are unsupported.
 #' @export
-stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start = NULL,
+stackelberg_followers <- function(object, leaderActions, pre = TRUE, start = NULL,
                                   subset = NULL) {
   if (methods::is(object, "StackelbergCES")) {
-    return(.ces_stackelberg_followers(object, leaderActions, preMerger, start, subset))
+    return(.ces_stackelberg_followers(object, leaderActions, pre, start, subset))
   }
   if (!methods::is(object, "StackelbergLogit")) stop("object must be a StackelbergLogit")
-  subset <- .sk_active(object, preMerger, subset)
-  if (.coord_mixed_retention(object, preMerger, subset)) {
-    return(.coord_retained_followers(object, leaderActions, preMerger, start, subset))
+  subset <- .sk_active(object, pre, subset)
+  if (.coord_mixed_retention(object, pre, subset)) {
+    return(.coord_retained_followers(object, leaderActions, pre, start, subset))
   }
-  st <- .sk_state(object, preMerger, subset)
+  st <- .sk_state(object, pre, subset)
   real_bertrand <- .coordination_real_object(object) &&
     identical(object@conduct, "bertrand")
   leaderProducts <- which(subset & st$owner %in% st$leaders)
@@ -408,9 +408,9 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
     if (object@conduct == "bertrand") {
       p <- rep(NA_real_, length(subset)); p[subset] <- 0; p[leaderProducts] <- leaderActions
       z <- object
-      if (!preMerger) z@subset <- subset
-      if (preMerger) z@pricePre <- p else z@pricePost <- p
-      q <- calcQuantities(z, preMerger = preMerger)
+      if (!pre) z@subset <- subset
+      if (pre) z@pricePre <- p else z@pricePost <- p
+      q <- calcQuantities(z, pre = pre)
     } else {
       q <- rep(NA_real_, length(subset)); q[subset] <- 0; q[leaderProducts] <- leaderActions
       s <- q / object@mktSize
@@ -427,13 +427,13 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
     ## The audited inverse-demand FOCs reduce each follower firm to a scalar
     ## Lambert-W equation.  This remains well behaved for sizable leader
     ## deviations as long as leaders leave a positive outside share.
-    q <- .sk_cournot_follower_solution(object, leaderActions, preMerger, subset)
+    q <- .sk_cournot_follower_solution(object, leaderActions, pre, subset)
     s <- q / object@mktSize
     p <- object@priceOutside + (log(s / (1 - sum(s))) - object@slopes$meanval) / .sk_beta(object)
     this <- object
-    if (!preMerger) this@subset <- subset
-    if (preMerger) this@pricePre <- p else this@pricePost <- p
-    r <- .sk_raw_foc(this, q[subset], preMerger, subset)
+    if (!pre) this@subset <- subset
+    if (pre) this@pricePre <- p else this@pricePost <- p
+    r <- .sk_raw_foc(this, q[subset], pre, subset)
     if (max(abs(r[match(followerProducts, which(subset))]), na.rm = TRUE) > 1e-6) {
       stop("follower equilibrium residual exceeds tolerance")
     }
@@ -487,7 +487,7 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
   p[leaderProducts] <- leaderActions
   p[followerProducts] <- followers
   q <- object@mktSize * .coord_logit_shares(object, p, subset)
-  r <- .sk_raw_foc(object, p[subset], preMerger, subset)[match(followerProducts, groups$active)]
+  r <- .sk_raw_foc(object, p[subset], pre, subset)[match(followerProducts, groups$active)]
   choices <- p
   list(choices = choices, prices = p, quantities = q,
        shares = q / object@mktSize, residuals = r,
@@ -496,9 +496,9 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
        converged = TRUE)
 }
 
-.ces_stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start = NULL,
+.ces_stackelberg_followers <- function(object, leaderActions, pre = TRUE, start = NULL,
                                        subset = NULL) {
-  st <- .ces_active_state(object, preMerger, subset); subset <- st$subset; n <- length(object@shares)
+  st <- .ces_active_state(object, pre, subset); subset <- st$subset; n <- length(object@shares)
   active <- which(subset); li <- active[st$owner[active] %in% st$leaders]; fi <- active[!(st$owner[active] %in% st$leaders)]
   la <- as.numeric(leaderActions); if (length(la) == n) la <- la[li]
   if (length(la) != length(li) || any(!is.finite(la)) || any(la <= 0)) stop("leaderActions must be positive actions for every active leader product")
@@ -511,7 +511,7 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
                   followerProducts = fi, converged = TRUE))
     }
     if (is.null(start)) {
-      base <- if (preMerger) object@pricePre else object@pricePost
+      base <- if (pre) object@pricePre else object@pricePost
       start <- base[fi]; if (any(!is.finite(start)) || any(start <= 0)) start <- object@prices[fi]
     }
   } else {
@@ -533,12 +533,12 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
     a <- exp(z)
     if (object@conduct == "bertrand") {
       pp <- p; pp[fi] <- a
-      raw <- .ces_raw_foc(object, pp[subset], preMerger, subset)[match(fi, active)]
+      raw <- .ces_raw_foc(object, pp[subset], pre, subset)[match(fi, active)]
       dd <- .ces_demand_from_prices(object, pp, subset)
       raw / pmax(dd$quantities[fi], .Machine$double.xmin)
     } else {
       qq <- q; qq[fi] <- a
-      raw <- .ces_raw_foc(object, qq[subset], preMerger, subset)[match(fi, active)]
+      raw <- .ces_raw_foc(object, qq[subset], pre, subset)[match(fi, active)]
       dd <- .ces_demand_from_quantities(object, qq, subset)
       raw / pmax(dd$prices[fi], .Machine$double.xmin)
     }
@@ -551,12 +551,12 @@ stackelberg_followers <- function(object, leaderActions, preMerger = TRUE, start
                          "CES follower equilibrium normalized residual exceeds tolerance")
   if (object@conduct == "bertrand") {
     p[fi] <- a; d <- .ces_demand_from_prices(object, p, subset)
-    r <- .ces_raw_foc(object, p[subset], preMerger, subset)[match(fi, active)]
+    r <- .ces_raw_foc(object, p[subset], pre, subset)[match(fi, active)]
     list(choices = p, prices = p, quantities = d$quantities, shares = d$quantityShare,
          residuals = r, leaderProducts = li, followerProducts = fi, converged = TRUE)
   } else {
     q[fi] <- a; d <- .ces_demand_from_quantities(object, q, subset)
-    r <- .ces_raw_foc(object, q[subset], preMerger, subset)[match(fi, active)]
+    r <- .ces_raw_foc(object, q[subset], pre, subset)[match(fi, active)]
     list(choices = q, prices = d$prices, quantities = q, shares = d$quantityShare,
          residuals = r, leaderProducts = li, followerProducts = fi, converged = TRUE)
   }

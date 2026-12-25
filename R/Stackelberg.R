@@ -77,23 +77,23 @@ setClass(
 
 `%||%` <- function(x, y) if (is.null(x) || !length(x)) y else x[[1L]]
 
-.sk_active <- function(object, preMerger, subset) {
+.sk_active <- function(object, pre, subset) {
   n <- length(object@shares)
   if (missing(subset) || is.null(subset)) {
-    subset <- .coord_chain_subset(object, preMerger)
+    subset <- .coord_chain_subset(object, pre)
   }
   if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) {
     stop("'subset' must be a logical vector with at least one active product")
   }
-  if (preMerger && !identical(unname(subset), unname(.coord_chain_subset(object, TRUE)))) {
+  if (pre && !identical(unname(subset), unname(.coord_chain_subset(object, TRUE)))) {
     stop("partial pre-merger subsets are unsupported; use subset only for the post state")
   }
   subset
 }
 
-.sk_state <- function(object, preMerger = TRUE, subset) {
-  subset <- .sk_active(object, preMerger, subset)
-  if (preMerger) {
+.sk_state <- function(object, pre = TRUE, subset) {
+  subset <- .sk_active(object, pre, subset)
+  if (pre) {
     owner <- object@firmOwnerPre
     leaders <- object@leadersPre
     prices <- object@pricePre

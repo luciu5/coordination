@@ -38,7 +38,7 @@ core_fringe(prices, shares, margins = rep(NA_real_, length(prices)), ownerPre,
 core_fringe_simulate(object, ownerPost = object@firmOwnerPost,
   corePost = NULL, mcDelta = object@mcDelta, subset = object@subset,
   revenueRetentionPost = antitrust::getRetention(object, FALSE), ...)
-core_fringe_residuals(object, preMerger = TRUE, prices = NULL)
+core_fringe_residuals(object, pre = TRUE, prices = NULL)
 }
 \arguments{
   \item{prices}{Observed positive product prices; for residual diagnostics,
@@ -83,7 +83,7 @@ Output markets and CES use the positive domain.}
   \item{control.slopes,control.equ}{Optional named calibration and solver
     controls.}
   \item{object}{A \code{CoreFringeLogit} or \code{CoreFringeCES} object.}
-  \item{preMerger}{Whether to report the pre-intervention state.}
+  \item{pre}{Select the state immediately before (TRUE) or after (FALSE) the current step.}
   \item{...}{Reserved arguments.}
 }
 \value{
@@ -103,6 +103,6 @@ fit <- core_fringe(
 merged <- antitrust::simulate(fit, antitrust::counterfactual(
   ownership = c(Prod2 = "A")
 ))
-antitrust::calcPrices(merged, preMerger = FALSE)
-core_fringe_residuals(merged, preMerger = FALSE)$max
+antitrust::calcPrices(merged, pre = FALSE)
+core_fringe_residuals(merged, pre = FALSE)$max
 }

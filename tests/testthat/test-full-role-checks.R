@@ -17,9 +17,9 @@ test_that("full verification isolates a postmerger follower response discrepancy
   fit <- stackelberg(c(10, 11, 12), c(.2, .18, .16), ownerPre = LETTERS[1:3],
                      leadersPre = "A", alpha = 1.7, control.equ = list(implicitCheck = FALSE))
   original <- stackelberg_response
-  local_mocked_bindings(stackelberg_response = function(object, preMerger, method) {
-    delta <- if (!preMerger && method == "implicit") .01 else 0
-    original(object, preMerger, method) + delta
+  local_mocked_bindings(stackelberg_response = function(object, pre, method) {
+    delta <- if (!pre && method == "implicit") .01 else 0
+    original(object, pre, method) + delta
   }, .package = "coordination")
 
   checks <- checkEquilibrium(fit, "full")

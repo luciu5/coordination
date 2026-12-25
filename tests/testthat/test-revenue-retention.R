@@ -19,7 +19,7 @@ test_that("mixed retention satisfies independent portfolio profit conditions", {
         follower_gradient <- numDeriv::grad(function(a) profit(a, "B"), action)[3:4]
         expect_lt(max(abs(follower_gradient)), 2e-7)
         reduced_profit <- function(leader) {
-          follower <- stackelberg_followers(fit, leader, preMerger = FALSE)
+          follower <- stackelberg_followers(fit, leader, pre = FALSE)
           profit(if (conduct == "bertrand") follower$prices else follower$quantities, "A")
         }
         leader_gradient <- numDeriv::grad(reduced_profit, action[1:2], method.args = list(eps = 1e-4))

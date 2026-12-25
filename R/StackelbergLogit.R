@@ -138,8 +138,8 @@ setMethod("calcSlopes", "StackelbergLogit", function(object, ...) {
 #' Return the persistent Stackelberg marginal-cost/value primitive.
 #' @rdname StackelbergLogit
 #' @export
-setMethod("calcMC", "StackelbergLogit", function(object, preMerger = TRUE) {
-  mc <- if (preMerger) object@mcPre else object@mcPost
+setMethod("calcMC", "StackelbergLogit", function(object, pre = TRUE) {
+  mc <- if (pre) object@mcPre else object@mcPost
   if (!length(mc)) stop("Stackelberg marginal costs are not initialized")
   names(mc) <- object@labels
   mc <- as.numeric(mc)
@@ -150,22 +150,22 @@ setMethod("calcMC", "StackelbergLogit", function(object, preMerger = TRUE) {
 #' Compute hard-role Stackelberg multipliers or proportional margins.
 #' @rdname StackelbergLogit
 #' @export
-setMethod("calcMargins", "StackelbergLogit", function(object, preMerger = TRUE,
+setMethod("calcMargins", "StackelbergLogit", function(object, pre = TRUE,
                                                         level = FALSE) {
-  if (.coord_mixed_retention(object, preMerger)) return(.coord_retained_margins(object, preMerger, level))
-  st <- .sk_state(object, preMerger)
-  if (preMerger) st$prices <- object@pricePre
-  shares <- calcShares(object, preMerger = preMerger, revenue = FALSE)
+  if (.coord_mixed_retention(object, pre)) return(.coord_retained_margins(object, pre, level))
+  st <- .sk_state(object, pre)
+  if (pre) st$prices <- object@pricePre
+  shares <- calcShares(object, pre = pre, revenue = FALSE)
   h <- .sk_h(shares, st$owner, st$leaders, object@conduct, st$subset)
   a <- abs(.sk_beta(object))
   dollar <- h / a
   .coord_logit_margins(object, st, dollar, level)
 })
 
-setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
+setMethod("calcShares", "StackelbergLogit", function(object, pre = TRUE,
                                                      revenue = FALSE, ...) {
   if (isTRUE(revenue)) {
-    st <- .sk_state(object, preMerger)
+    st <- .sk_state(object, pre)
     if (any(st$prices[st$subset] <= 0)) {
       out <- rep(NA_real_, length(object@shares))
       names(out) <- object@labels
@@ -176,8 +176,8 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
       return(out)
     }
   }
-  active <- .coord_chain_subset(object, preMerger)
-  if (preMerger && !all(active)) {
+  active <- .coord_chain_subset(object, pre)
+  if (pre && !all(active)) {
     return(.coord_promoted_logit_shares(object, active, revenue))
   }
   callNextMethod()
@@ -185,9 +185,9 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
 
 # Differentiate each firm's retained profit with respect to its own actions.
 # The signed inverse-demand coefficient and payoff orientation cover inputs.
-.sk_raw_foc <- function(object, action, preMerger = TRUE, subset = NULL,
-                        st = .sk_state(object, preMerger, subset),
-                        retention = .coord_retention(object, preMerger),
+.sk_raw_foc <- function(object, action, pre = TRUE, subset = NULL,
+                        st = .sk_state(object, pre, subset),
+                        retention = .coord_retention(object, pre),
                         groups = .coord_firms(st$owner, st$subset)) {
   ix <- groups$active
   beta <- .sk_beta(object)
@@ -213,21 +213,21 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
   as.numeric(sigma * (r * (p - st$costs[ix]) + (r + sf / s0) / beta))
 }
 
-.sk_leader_foc_with_response <- function(object, preMerger = TRUE, subset = NULL, R = NULL) {
-  subset <- .sk_active(object, preMerger, subset)
-  st <- .sk_state(object, preMerger, subset)
+.sk_leader_foc_with_response <- function(object, pre = TRUE, subset = NULL, R = NULL) {
+  subset <- .sk_active(object, pre, subset)
+  st <- .sk_state(object, pre, subset)
   n <- length(object@shares)
   s <- .coord_logit_shares(object, st$prices, subset, inverse = object@conduct == "cournot")
   M <- object@mktSize
   beta <- .sk_beta(object)
   sigma <- if (isTRUE(object@output)) 1 else -1
-  retention <- .coord_retention(object, preMerger)
+  retention <- .coord_retention(object, pre)
   li <- which(subset & st$owner %in% st$leaders)
   fi <- which(subset & !(st$owner %in% st$leaders))
   ans <- setNames(rep(NA_real_, n), object@labels)
   if (!length(li)) return(numeric(0))
   if (is.null(R)) {
-    R <- if (length(fi)) stackelberg_response(object, preMerger = preMerger, method = "analytic") else matrix(numeric(0), 0, length(li))
+    R <- if (length(fi)) stackelberg_response(object, pre = pre, method = "analytic") else matrix(numeric(0), 0, length(li))
   }
   mu <- st$prices - st$costs
   if (object@conduct == "bertrand") {
@@ -265,6 +265,6 @@ setMethod("calcShares", "StackelbergLogit", function(object, preMerger = TRUE,
   ans[li]
 }
 
-.sk_reduced_leader_foc <- function(object, preMerger = TRUE, subset = NULL) {
-  .sk_leader_foc_with_response(object, preMerger, subset, R = NULL)
+.sk_reduced_leader_foc <- function(object, pre = TRUE, subset = NULL) {
+  .sk_leader_foc_with_response(object, pre, subset, R = NULL)
 }

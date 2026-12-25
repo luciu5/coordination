@@ -40,7 +40,7 @@
 #' proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 #' path <- antitrust::simulate(fit, proposal)
 #' saving <- antitrust::result_at(path, "Saving")
-#' antitrust::calcPrices(saving, preMerger = FALSE)
+#' antitrust::calcPrices(saving, pre = FALSE)
 #' round(antitrust::calcPrices(path), 3)
 #' @name coordination-counterfactuals
 #' @importClassesFrom antitrust Counterfactual CounterfactualPath StructuralFit
@@ -53,8 +53,8 @@ methods::setClassUnion("CoordinationRoleModel",
                         "CoreFringeLogit", "CoreFringeCES"))
 setClass("CoordinationPathFit", contains = "StructuralFit")
 
-.coord_chain_subset <- function(object, preMerger) {
-  if (!preMerger) return(object@subset)
+.coord_chain_subset <- function(object, pre) {
+  if (!pre) return(object@subset)
   active <- attr(object, "antitrust_subset_pre", exact = TRUE)
   if (is.null(active)) rep(TRUE, length(object@shares)) else active
 }
@@ -131,36 +131,36 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
   .cf_subset(active, n)
 }
 
-.coord_path_state <- function(object, preMerger) {
-  active <- .coord_chain_subset(object, preMerger)
-  prices <- if (preMerger) object@pricePre else object@pricePost
+.coord_path_state <- function(object, pre) {
+  active <- .coord_chain_subset(object, pre)
+  prices <- if (pre) object@pricePre else object@pricePost
   prices[!active] <- NA_real_
-  costs <- if (preMerger) object@mcPre else object@mcPost
-  owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
-  retention <- antitrust::getRetention(object, preMerger)
+  costs <- if (pre) object@mcPre else object@mcPost
+  owner <- if (pre) object@firmOwnerPre else object@firmOwnerPost
+  retention <- antitrust::getRetention(object, pre)
   # The initial state mirrors the fitted premerger outcome. Later states
   # mirror the preceding postmerger outcome, without recalibrating demand.
   d <- object@diagnostics
   d$ownerPre <- d$ownerPost <- owner
   d$mcDelta <- numeric(length(prices))
   d$subset <- active
-  residuals <- if (preMerger) d$residualsPre else d$residualsPost
+  residuals <- if (pre) d$residualsPre else d$residualsPost
   d$residualsPre <- d$residualsPost <- residuals
   if (!is.null(d$counterfactual)) d$counterfactual <- residuals
-  status <- if (preMerger) d$solverStatus$pre else d$solverStatus$post
+  status <- if (pre) d$solverStatus$pre else d$solverStatus$post
   d$solverStatus <- list(pre = status, post = status)
   if (methods::is(object, "StackelbergLogit") || methods::is(object, "StackelbergCES")) {
-    role <- if (preMerger) object@leadersPre else object@leadersPost
+    role <- if (pre) object@leadersPre else object@leadersPost
     object@leadersPre <- object@leadersPost <- role
     d$leadersPre <- d$leadersPost <- role
-    from <- if (preMerger) "Pre" else "Post"
-    to <- if (preMerger) "Post" else "Pre"
+    from <- if (pre) "Pre" else "Post"
+    to <- if (pre) "Post" else "Pre"
     d$implicit[[tolower(to)]] <- d$implicit[[tolower(from)]]
     for (key in c("status", "maxDifference")) {
       d$implicit[[paste0(key, to)]] <- d$implicit[[paste0(key, from)]]
     }
   } else {
-    role <- if (preMerger) object@corePre else object@corePost
+    role <- if (pre) object@corePre else object@corePost
     object@corePre <- object@corePost <- role
     d$corePre <- d$corePost <- role
     d$baseline <- residuals
@@ -170,7 +170,7 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
       d[[key]] <- d[[paste0(key, "Pre")]] <- d[[paste0(key, "Post")]] <- value
       d[[paste0(key, "s")]] <- c(pre = value, post = value)
     }
-    if (!is.null(d$impliedMarginsPost)) d$impliedMarginsPost <- calcMargins(object, preMerger)
+    if (!is.null(d$impliedMarginsPost)) d$impliedMarginsPost <- calcMargins(object, pre)
   }
   object@diagnostics <- d
   object@pricePre <- object@pricePost <- object@priceStart <- prices
@@ -219,7 +219,7 @@ setClass("CoordinationPathFit", contains = "StructuralFit")
   for (i in seq_along(steps)) {
     results[[i]] <- .coord_path_step(state, steps[[i]],
                                     if (i == 1L) revenueRetentionPost else NULL)
-    if (i < length(steps)) state <- .coord_path_state(results[[i]], preMerger = FALSE)
+    if (i < length(steps)) state <- .coord_path_state(results[[i]], pre = FALSE)
   }
   results
 }
@@ -238,7 +238,7 @@ setMethod("validate_counterfactual", "CoordinationPathFit", function(object, cou
 })
 
 setMethod("simulate_steps", "CoordinationPathFit", function(object, last_result, steps, ...) {
-  initial <- .coord_path_state(last_result, preMerger = FALSE)
+  initial <- .coord_path_state(last_result, pre = FALSE)
   list(results = .coord_path_steps(initial, steps))
 })
 
@@ -251,7 +251,7 @@ setMethod("simulate", "CoordinationRoleModel",
   role <- if (methods::is(object, "StackelbergLogit") || methods::is(object, "StackelbergCES")) {
     "leader"
   } else "core"
-  initial <- .coord_path_state(object, preMerger = TRUE)
+  initial <- .coord_path_state(object, pre = TRUE)
   fit <- new("CoordinationPathFit", spec = list(demand = demand, role = role), model = initial)
   validate_counterfactual(fit, ownerPost)
   results <- .coord_path_steps(initial, ownerPost@steps, revenueRetentionPost)

@@ -177,7 +177,7 @@
        logden = logden)
 }
 
-.coordination_domain_obstruction <- function(rate, labels, preMerger,
+.coordination_domain_obstruction <- function(rate, labels, pre,
                                              original_error, active_index = NULL) {
   rate <- as.numeric(rate)
   original <- attr(original_error, "condition")
@@ -202,14 +202,14 @@
     list(message = msg, call = NULL,
          category = "positive_domain_obstruction",
          domain = "positive", minimum_rate = rate[[i]],
-         minimum_product = label, preMerger = isTRUE(preMerger)),
+         minimum_product = label, pre = isTRUE(pre)),
     class = c("coordination_domain_obstruction", "error", "condition")
   )
   stop(cnd)
 }
 
 .coordination_rethrow_or_classify <- function(error, real_root, object,
-                                               preMerger, active_index = NULL) {
+                                               pre, active_index = NULL) {
   if (inherits(real_root, "try-error")) {
     original <- attr(error, "condition")
     if (!is.null(original)) stop(original)
@@ -221,7 +221,7 @@
   if (length(finite_root) && any(finite_root <= 0) &&
       !.coordination_real_object(object)) {
     .coordination_domain_obstruction(
-      finite_root, object@labels, preMerger, error, finite_index
+      finite_root, object@labels, pre, error, finite_index
     )
   }
   original <- attr(error, "condition")

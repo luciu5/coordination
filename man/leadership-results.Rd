@@ -27,39 +27,39 @@ calcPriceLeadershipParams(object, ...)
 
 calcSupermarkup(object, ...)
 
-calcSlack(object, preMerger = TRUE, ...)
+calcSlack(object, pre = TRUE, ...)
 
-\S4method{calcPrices}{PriceLeadership}(object, preMerger = TRUE, regime = "constrained", firm = NULL, ...)
+\S4method{calcPrices}{PriceLeadership}(object, pre = TRUE, regime = "constrained", firm = NULL, ...)
 
-\S4method{calcPrices}{PriceLeadershipBLP}(object, preMerger = TRUE, regime = "constrained", firm = NULL, ...)
+\S4method{calcPrices}{PriceLeadershipBLP}(object, pre = TRUE, regime = "constrained", firm = NULL, ...)
 
-\S4method{calcMargins}{PriceLeadership}(object, preMerger = TRUE, level = FALSE, ...)
+\S4method{calcMargins}{PriceLeadership}(object, pre = TRUE, level = FALSE, ...)
 
-\S4method{calcMargins}{PriceLeadershipBLP}(object, preMerger = TRUE, level = FALSE, ...)
+\S4method{calcMargins}{PriceLeadershipBLP}(object, pre = TRUE, level = FALSE, ...)
 
-\S4method{calcProducerSurplus}{PriceLeadership}(object, preMerger = TRUE, ...)
+\S4method{calcProducerSurplus}{PriceLeadership}(object, pre = TRUE, ...)
 
-\S4method{calcProducerSurplus}{PriceLeadershipBLP}(object, preMerger = TRUE, ...)
+\S4method{calcProducerSurplus}{PriceLeadershipBLP}(object, pre = TRUE, ...)
 
-\S4method{calcSupermarkup}{PriceLeadership}(object, preMerger = TRUE, constrained = FALSE, ...)
+\S4method{calcSupermarkup}{PriceLeadership}(object, pre = TRUE, constrained = FALSE, ...)
 
-\S4method{calcSupermarkup}{PriceLeadershipBLP}(object, preMerger = TRUE, constrained = FALSE, ...)
+\S4method{calcSupermarkup}{PriceLeadershipBLP}(object, pre = TRUE, constrained = FALSE, ...)
 
-\S4method{calcPriceLeadershipParams}{PriceLeadership}(object, preMerger = TRUE, ...)
+\S4method{calcPriceLeadershipParams}{PriceLeadership}(object, pre = TRUE, ...)
 
-\S4method{calcPriceLeadershipParams}{PriceLeadershipBLP}(object, preMerger = TRUE, ...)
+\S4method{calcPriceLeadershipParams}{PriceLeadershipBLP}(object, pre = TRUE, ...)
 
-\S4method{ownerToMatrix}{PriceLeadership}(object, preMerger = TRUE, control = FALSE, exclude = NULL)
+\S4method{ownerToMatrix}{PriceLeadership}(object, pre = TRUE, control = FALSE, exclude = NULL)
 
-\S4method{ownerToMatrix}{PriceLeadershipBLP}(object, preMerger = TRUE, control = FALSE, exclude = NULL)
+\S4method{ownerToMatrix}{PriceLeadershipBLP}(object, pre = TRUE, control = FALSE, exclude = NULL)
 
 \S4method{calcSlopes}{PriceLeadership}(object)
 
 \S4method{calcSlopes}{PriceLeadershipBLP}(object)
 
-\S4method{calcMC}{PriceLeadership}(object, preMerger = TRUE)
+\S4method{calcMC}{PriceLeadership}(object, pre = TRUE)
 
-\S4method{calcMC}{PriceLeadershipBLP}(object, preMerger = TRUE)
+\S4method{calcMC}{PriceLeadershipBLP}(object, pre = TRUE)
 }
 \arguments{
 \item{object}{A fitted PriceLeadership or PriceLeadershipBLP object.}
@@ -67,7 +67,7 @@ calcSlack(object, preMerger = TRUE, ...)
 \item{...}{For regime-specific prices, margins or surplus, pass
 \code{firm} to identify a deviator. Other arguments are described below.}
 
-\item{preMerger}{Select the pre-merger (TRUE) or post-merger state.}
+\item{pre}{Select the state immediately before (TRUE) or after (FALSE) the current step.}
 
 \item{regime}{Fitted leadership, ordinary Bertrand, joint pricing, or unilateral deviation.}
 

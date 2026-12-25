@@ -59,6 +59,6 @@ merger <- antitrust::counterfactual(ownership = c(Prod2 = "A"), label = "Merger"
 proposal <- antitrust::add_step(merger, costs = c(Prod2 = -.10), label = "Saving")
 path <- antitrust::simulate(fit, proposal)
 saving <- antitrust::result_at(path, "Saving")
-antitrust::calcPrices(saving, preMerger = FALSE)
+antitrust::calcPrices(saving, pre = FALSE)
 round(antitrust::calcPrices(path), 3)
 }
