@@ -157,7 +157,7 @@ test_that("positive domain remains numerically unchanged and typed obstruction i
   expect_s3_class(err, "coordination_domain_obstruction")
   expect_identical(err$category, "positive_domain_obstruction")
   expect_identical(err$domain, "positive")
-  expect_false(err$preMerger)
+  expect_false(err$pre)
 })
 
 test_that("signed Cournot FOCs use the explicit post-merger active products", {

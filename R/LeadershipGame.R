@@ -377,11 +377,11 @@ ple_init <- function(object, leader, leaderPost, control, checkMax) {
   calcSlopes(object)
 }
 
-ple_control <- function(object, preMerger = TRUE, control = FALSE, exclude = NULL) {
+ple_control <- function(object, pre = TRUE, control = FALSE, exclude = NULL) {
   spec <- object@leadership
-  owner <- if (preMerger) object@ownerPre else object@ownerPost
+  owner <- if (pre) object@ownerPre else object@ownerPost
   if (control) {
-    j <- if (preMerger) spec$coalitionPre else spec$coalitionPost
+    j <- if (pre) spec$coalitionPre else spec$coalitionPost
     if (!is.null(exclude)) {
       if (!is.logical(exclude) || length(exclude) != nrow(owner) || anyNA(exclude))
         stop("exclude must be a logical vector with one entry per product")

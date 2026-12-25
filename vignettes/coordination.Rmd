@@ -86,7 +86,7 @@ discount factor is $(D-C)/(D-P)$. We choose .37 to illustrate the switch.
 ```{r rivals}
 rivals <- function(market, pre) {
   x <- coordination::calcProducerSurplusGrimTrigger(
-    market, coalition = 3:4, discount = rep(.37, 4), preMerger = pre)
+    market, coalition = 3:4, discount = rep(.37, 4), pre = pre)
   data.frame(firm = c("C", "D"), state = if (pre) "Before" else "After",
              critical = with(x, (Defect - Coord) / (Defect - Punish)),
              willing = x$IC)

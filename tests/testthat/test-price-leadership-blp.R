@@ -83,7 +83,7 @@ test_that("PriceLeadershipBLP preserves canonical two-dimensional integration st
   profit_at_price <- function(price) {
     perturbed <- fit
     perturbed@pricePre[fringe] <- price
-    fringe_share <- calcShares(perturbed, preMerger = TRUE)[fringe]
+    fringe_share <- calcShares(perturbed, pre = TRUE)[fringe]
     fringe_quantity <- perturbed@mktSize * fringe_share
     (price - fringe_mc) * fringe_quantity
   }

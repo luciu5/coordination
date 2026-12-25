@@ -1,11 +1,11 @@
 # Differentiate raw profit gradients at fixed costs. Use relative steps for
 # positive actions so a small quantity never crosses zero in the Jacobian.
-.sk_implicit_response_at <- function(object, preMerger = TRUE, subset = NULL) {
+.sk_implicit_response_at <- function(object, pre = TRUE, subset = NULL) {
   ces <- methods::is(object, "StackelbergCES")
-  st <- if (ces) .ces_active_state(object, preMerger, subset) else .sk_state(object, preMerger, subset)
+  st <- if (ces) .ces_active_state(object, pre, subset) else .sk_state(object, pre, subset)
   subset <- st$subset
-  if (.coord_mixed_retention(object, preMerger, subset))
-    return(.coord_retained_response(object, preMerger, subset))
+  if (.coord_mixed_retention(object, pre, subset))
+    return(.coord_retained_response(object, pre, subset))
   active <- which(subset)
   leader <- st$owner[active] %in% st$leaders
   labels <- object@labels[active]
@@ -20,9 +20,9 @@
     object@mktSize * .coord_logit_shares(object, st$prices, subset, inverse = object@conduct == "cournot")[active]
   }
   raw <- if (ces) .ces_raw_foc else .sk_raw_foc
-  retention <- .coord_retention(object, preMerger)
+  retention <- .coord_retention(object, pre)
   groups <- .coord_firms(st$owner, subset)
-  fn <- function(a) raw(object, a, preMerger, subset, st, retention, groups)
+  fn <- function(a) raw(object, a, pre, subset, st, retention, groups)
   signed <- object@conduct == "bertrand" && .coordination_real_object(object)
   if (!signed && any(action < 1e-4)) {
     # Differentiate in log actions, then recover derivatives in levels.
@@ -41,21 +41,21 @@
 #' Compute follower reactions by the audited formula or an implicit Jacobian.
 #' @rdname StackelbergLogit
 #' @export
-stackelberg_response <- function(object, preMerger = TRUE,
+stackelberg_response <- function(object, pre = TRUE,
                                  method = c("analytic", "implicit")) {
   method <- match.arg(method)
   if (methods::is(object, "StackelbergCES")) {
-    return(.ces_stackelberg_response(object, preMerger, method))
+    return(.ces_stackelberg_response(object, pre, method))
   }
   if (!methods::is(object, "StackelbergLogit")) stop("object must be a StackelbergLogit or StackelbergCES")
-  subset <- .sk_active(object, preMerger)
-  st <- .sk_state(object, preMerger, subset)
+  subset <- .sk_active(object, pre)
+  st <- .sk_state(object, pre, subset)
   li <- which(subset & st$owner %in% st$leaders)
   fi <- which(subset & !(st$owner %in% st$leaders))
   out <- matrix(numeric(), nrow = length(fi), ncol = length(li),
                 dimnames = list(object@labels[fi], object@labels[li]))
   if (!length(fi) || !length(li)) return(out)
-  if (method == "analytic" && !.coord_mixed_retention(object, preMerger, subset)) {
+  if (method == "analytic" && !.coord_mixed_retention(object, pre, subset)) {
     s <- .coord_logit_shares(object, st$prices, subset, inverse = object@conduct == "cournot")
     M <- object@mktSize
     if (object@conduct == "bertrand") {
@@ -76,20 +76,20 @@ stackelberg_response <- function(object, preMerger = TRUE,
   }
   ## Raw-profit FOC derivatives hold costs fixed.  The resulting Jacobian is
   ## the independent implicit diagnostic for the closed-form response.
-  .sk_implicit_response_at(object, preMerger, subset)
+  .sk_implicit_response_at(object, pre, subset)
 }
 
-.ces_stackelberg_response <- function(object, preMerger = TRUE, method = "analytic") {
+.ces_stackelberg_response <- function(object, pre = TRUE, method = "analytic") {
   method <- match.arg(method, c("analytic", "implicit"))
-  if (.coord_mixed_retention(object, preMerger)) method <- "implicit"
-  st <- .ces_active_state(object, preMerger)
+  if (.coord_mixed_retention(object, pre)) method <- "implicit"
+  st <- .ces_active_state(object, pre)
   subset <- st$subset
   li <- which(subset & st$owner %in% st$leaders)
   fi <- which(subset & !(st$owner %in% st$leaders))
   out <- matrix(numeric(), nrow = length(fi), ncol = length(li),
                 dimnames = list(object@labels[fi], object@labels[li]))
   if (!length(fi) || !length(li)) return(out)
-  if (method == "implicit") return(.sk_implicit_response_at(object, preMerger, subset))
+  if (method == "implicit") return(.sk_implicit_response_at(object, pre, subset))
   d <- .ces_demand_from_prices(object, st$prices, subset)
   m <- .ces_multipliers(d$revenue, st$owner, st$leaders, st$gamma, object@conduct, subset)
   a <- m$a[st$owner[fi]]
@@ -104,15 +104,15 @@ stackelberg_response <- function(object, preMerger = TRUE,
 #' Expose leader and follower first-order-condition residuals.
 #' @rdname StackelbergLogit
 #' @export
-stackelberg_residuals <- function(object, preMerger = TRUE,
+stackelberg_residuals <- function(object, pre = TRUE,
                                   prices = NULL, quantities = NULL) {
   ces <- methods::is(object, "StackelbergCES")
   if (!ces && !methods::is(object, "StackelbergLogit"))
     stop("object must be a StackelbergLogit or StackelbergCES")
   raw_foc <- if (ces) .ces_raw_foc else .sk_raw_foc
   reduced_foc <- if (ces) .ces_reduced_leader_foc else .sk_reduced_leader_foc
-  subset <- .sk_active(object, preMerger)
-  st <- .sk_state(object, preMerger, subset)
+  subset <- .sk_active(object, pre)
+  st <- .sk_state(object, pre, subset)
   n <- length(object@shares)
   tmp <- object
   if (object@conduct == "bertrand") {
@@ -129,8 +129,8 @@ stackelberg_residuals <- function(object, preMerger = TRUE,
     }
     full <- st$prices
     full[subset] <- prices
-    if (preMerger) tmp@pricePre <- full else tmp@pricePost <- full
-    g <- raw_foc(tmp, prices, preMerger, subset)
+    if (pre) tmp@pricePre <- full else tmp@pricePost <- full
+    g <- raw_foc(tmp, prices, pre, subset)
     qscale <- if (ces) .ces_demand_from_prices(tmp, full, subset)$quantities[subset] else
       object@mktSize * .coord_logit_shares(tmp, full, subset)[subset]
   } else {
@@ -153,15 +153,15 @@ stackelberg_residuals <- function(object, preMerger = TRUE,
       if (!is.finite(s0) || s0 <= 0) stop("quantities must leave a positive outside share")
       tmpPrice <- object@priceOutside + (log(s / s0) - object@slopes$meanval) / .sk_beta(object)
     }
-    if (preMerger) tmp@pricePre <- tmpPrice else tmp@pricePost <- tmpPrice
-    g <- raw_foc(tmp, quantities, preMerger, subset)
+    if (pre) tmp@pricePre <- tmpPrice else tmp@pricePost <- tmpPrice
+    g <- raw_foc(tmp, quantities, pre, subset)
     qscale <- tmpPrice[subset]
   }
   li <- st$owner[subset] %in% st$leaders
   ## Followers use their raw Nash FOCs.  Leaders use reduced-profit FOCs,
   ## including the fixed-cost follower reaction.  This is the relevant
   ## Stackelberg stationarity diagnostic.
-  leader <- reduced_foc(tmp, preMerger, subset)
+  leader <- reduced_foc(tmp, pre, subset)
   follower <- g[!li]
   all <- rep(NA_real_, length(g))
   all[li] <- leader

@@ -22,7 +22,7 @@ test_that("input Logit Bertrand real rates satisfy fringe and leader FOCs", {
     expect_true(all(antitrust::calcShares(out, FALSE, revenue = FALSE) > 0))
     if (game == "stackelberg") {
       follower <- stackelberg_followers(
-        out, out@pricePost[1:2], preMerger = FALSE)
+        out, out@pricePost[1:2], pre = FALSE)
       expect_equal(unname(follower$prices), unname(out@pricePost),
                    tolerance = 2e-7)
       expect_equal(unname(calcPrices(out, FALSE, method = "implicit")),

@@ -42,7 +42,7 @@ test_that("firm-level Grim Trigger IC matches the deviation threshold in both ow
     manual_punish <- (prices - costs) * quantity
     for (discount in c(.05, .8)) {
       gt <- calcProducerSurplusGrimTrigger(
-        fit, coalition = c(1, 3), discount = rep(discount, 4), preMerger = pre
+        fit, coalition = c(1, 3), discount = rep(discount, 4), pre = pre
       )
       involved <- owner[rownames(gt)]
       expect_equal(nrow(gt), if (pre) 3L else 4L)
@@ -70,7 +70,7 @@ test_that("firm-level Grim Trigger IC matches the deviation threshold in both ow
 test_that("one-period profits increase from punishment to coordination to optimal deviation", {
   fit <- fixture_bertrand()
   gt <- calcProducerSurplusGrimTrigger(
-    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), preMerger = TRUE
+    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), pre = TRUE
   )
   expect_true(all(gt$Coord >= gt$Punish - 1e-8))
   expect_true(all(gt$Defect >= gt$Coord - 1e-8))
@@ -79,11 +79,11 @@ test_that("one-period profits increase from punishment to coordination to optima
 test_that("isCollusion = TRUE recalibrates demand under the collusive ownership assumption", {
   fit <- fixture_bertrand()
   gt_default <- calcProducerSurplusGrimTrigger(
-    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), preMerger = TRUE,
+    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), pre = TRUE,
     isCollusion = FALSE
   )
   gt_collusion <- calcProducerSurplusGrimTrigger(
-    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), preMerger = TRUE,
+    fit, coalition = 1:2, discount = c(0.9, 0.9, 0.5, 0.5), pre = TRUE,
     isCollusion = TRUE
   )
   expect_s3_class(gt_collusion, "data.frame")
@@ -94,11 +94,11 @@ test_that("isCollusion = TRUE recalibrates demand under the collusive ownership 
 test_that("calcProducerSurplusGrimTrigger validates coalition and discount inputs", {
   fit <- fixture_bertrand()
   expect_error(
-    calcProducerSurplusGrimTrigger(fit, coalition = 99, discount = 0.9, preMerger = TRUE),
+    calcProducerSurplusGrimTrigger(fit, coalition = 99, discount = 0.9, pre = TRUE),
     "coalition"
   )
   expect_error(
-    calcProducerSurplusGrimTrigger(fit, coalition = 1:2, discount = c(1.5, 0.9, NA, NA), preMerger = TRUE),
+    calcProducerSurplusGrimTrigger(fit, coalition = 1:2, discount = c(1.5, 0.9, NA, NA), pre = TRUE),
     "discount"
   )
 })
@@ -111,7 +111,7 @@ test_that("fixed-rival deviations reverse firm 2's decision at one-half patience
   # Repricing rivals in response to a deviation changes the IC decision.
   pooled <- fit
   pooled@ownerPre[1:2, 1:2] <- 1
-  prices <- antitrust::calcPrices(pooled, preMerger = TRUE)
+  prices <- antitrust::calcPrices(pooled, pre = TRUE)
   best <- vapply(1:2, function(j) {
     profit <- function(x) {
       p <- replace(prices, j, x)
@@ -142,7 +142,7 @@ test_that("market size rescales each Grim payoff while exits change participatio
   evaluate <- function(size) {
     f <- fixture_bertrand(insideSize = size, ownerPost = c("AB","AB","C","D"),
                           subset = c(TRUE, FALSE, TRUE, TRUE))
-    calcProducerSurplusGrimTrigger(f, 1:3, factors, preMerger = FALSE)
+    calcProducerSurplusGrimTrigger(f, 1:3, factors, pre = FALSE)
   }
   base <- evaluate(100)
   larger <- evaluate(500)
@@ -212,7 +212,7 @@ test_that("an advanced market preserves exits and cannot recalibrate from obsole
   f <- fixture_bertrand(subset = c(TRUE, FALSE, TRUE, TRUE), mcDelta = c(-.25, 0, 0, 0))
   g <- antitrust::advance_market(f)
   patience <- c(.53, NA, .53, NA)
-  expected <- calcProducerSurplusGrimTrigger(f, 1:3, patience, preMerger = FALSE)
+  expected <- calcProducerSurplusGrimTrigger(f, 1:3, patience, pre = FALSE)
   expect_equal(calcProducerSurplusGrimTrigger(g, 1:3, patience), expected)
   expect_error(calcProducerSurplusGrimTrigger(g, 1:3, patience, isCollusion = TRUE),
                "original observed market")
@@ -224,7 +224,7 @@ test_that("post-integration punishment reflects only the active offerings", {
   merged <- antitrust::simulate(f, antitrust::counterfactual(ownership = c(Prod2 = "A"),
     combine = list(label = "Combined")))
   pay <- calcProducerSurplusGrimTrigger(merged, coalition = c(3, 5),
-    discount = rep(.8, 5), preMerger = FALSE)
+    discount = rep(.8, 5), pre = FALSE)
   profits <- (merged@pricePost - merged@mcPost) * antitrust::calcQuantities(merged, FALSE)
   expect_equal(rownames(pay), c("Prod3", "Combined"))
   expect_equal(pay$Punish, unname(profits[c(3, 5)]), tolerance = 1e-6)

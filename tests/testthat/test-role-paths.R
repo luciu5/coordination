@@ -24,6 +24,9 @@ test_that("native chains retain roles, costs, taxes and exits on resumption", {
     expect_equal(antitrust::getRetention(after, FALSE), rep(.97, 4))
     expect_equal(after@slopes, fit@slopes)
     expect_equal(after@pricePre, before@pricePost)
+    # A resumed step must retain the exit and the first cost cut in its baseline.
+    expect_equal(antitrust::calcMC(after, pre = TRUE), antitrust::calcMC(before, pre = FALSE))
+    expect_equal(antitrust::calcMC(after, pre = FALSE)[["Prod2"]], after@mcPost[[2]])
     expect_equal(after@pricePost, antitrust::final_result(same_run)@pricePost)
     expect_true(is.na(after@pricePre[3]))
     expect_true(is.na(after@pricePost[3]))

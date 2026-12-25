@@ -14,7 +14,7 @@ calcProducerSurplusGrimTrigger(object, ...)
   object,
   coalition,
   discount,
-  preMerger = TRUE,
+  pre = TRUE,
   isCollusion = FALSE,
   ...
 )
@@ -23,7 +23,7 @@ calcProducerSurplusGrimTrigger(object, ...)
   object,
   coalition,
   discount,
-  preMerger = TRUE,
+  pre = TRUE,
   isCollusion = FALSE,
   ...
 )
@@ -47,10 +47,10 @@ for a finite interior optimum.}
 represent the product-specific discount factor for all products
 produced by firms participating in the coalition. Missing factors are allowed for outsiders.}
 
-\item{preMerger}{Select the baseline (\code{TRUE}) or the post-merger
+\item{pre}{Select the state immediately before the current step (\code{TRUE}) or its
 outcome (\code{FALSE}). An \code{AntitrustFit} supplies the baseline.
 To evaluate a merger, call \code{antitrust::simulate()} and pass its
-solved result with \code{preMerger = FALSE}. After product combination,
+solved result with \code{pre = FALSE}. After product combination,
 use the replacement product's index in the solved lineup and supply one
 discount factor per stored product. Exited offerings are inactive.}
 

@@ -1,14 +1,14 @@
 # Exact retained-profit equations for heterogeneous product revenue retention.
 # Effective costs stay in mcPre/mcPost; ownership and firm roles stay economic.
 
-.coord_retention <- function(object, preMerger = TRUE) {
-  antitrust::getRetention(object, preMerger = preMerger)
+.coord_retention <- function(object, pre = TRUE) {
+  antitrust::getRetention(object, pre = pre)
 }
 
-.coord_mixed_retention <- function(object, preMerger = TRUE, subset = NULL) {
-  if (is.null(subset)) subset <- .coord_chain_subset(object, preMerger)
-  owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
-  r <- .coord_retention(object, preMerger)
+.coord_mixed_retention <- function(object, pre = TRUE, subset = NULL) {
+  if (is.null(subset)) subset <- .coord_chain_subset(object, pre)
+  owner <- if (pre) object@firmOwnerPre else object@firmOwnerPost
+  r <- .coord_retention(object, pre)
   mixed <- any(vapply(split(r[subset], owner[subset]), function(z)
     any(abs(log(z) - log(z[1L])) > 1e-10), logical(1)))
   if (mixed && !isTRUE(object@output)) stop("heterogeneous revenue retention requires an output market")
@@ -41,18 +41,18 @@
     prices = prices[ix])
 }
 
-.coord_retained_margins <- function(object, preMerger = TRUE, level = FALSE,
-                                    subset = .coord_chain_subset(object, preMerger)) {
+.coord_retained_margins <- function(object, pre = TRUE, level = FALSE,
+                                    subset = .coord_chain_subset(object, pre)) {
   n <- length(object@shares)
   ix <- which(subset)
-  p <- if (preMerger) object@pricePre else object@pricePost
-  owner <- if (preMerger) object@firmOwnerPre else object@firmOwnerPost
-  r <- .coord_retention(object, preMerger)[ix]
+  p <- if (pre) object@pricePre else object@pricePost
+  owner <- if (pre) object@firmOwnerPre else object@firmOwnerPost
+  r <- .coord_retention(object, pre)[ix]
   d <- .coord_retained_demand(object, p, subset)
   O <- outer(owner[ix], owner[ix], "==") * 1
   is_core <- methods::is(object, "CoreFringeLogit") || methods::is(object, "CoreFringeCES")
   core <- if (is_core) {
-    if (preMerger) object@corePre else object@corePost
+    if (pre) object@corePre else object@corePost
   } else unique(owner)
   fringe <- is_core & !(owner[ix] %in% core)
   if (any(fringe)) {
@@ -79,7 +79,7 @@
     } else -1 / object@slopes$alpha
   }
   if (!is_core) {
-    leaders <- if (preMerger) object@leadersPre else object@leadersPost
+    leaders <- if (pre) object@leadersPre else object@leadersPost
     li <- which(owner[ix] %in% leaders); fi <- which(!(owner[ix] %in% leaders))
     if (length(li) && length(fi)) {
       # At the candidate demand, invert follower costs from their weighted
@@ -87,8 +87,8 @@
       tmp <- object
       costs <- p
       costs[ix] <- p[ix] - margin
-      if (preMerger) tmp@mcPre <- costs else tmp@mcPost <- costs
-      R <- .sk_implicit_response_at(tmp, preMerger, subset)
+      if (pre) tmp@mcPre <- costs else tmp@mcPost <- costs
+      R <- .sk_implicit_response_at(tmp, pre, subset)
       D <- if (object@conduct == "bertrand") d$J else d$K
       reduced <- D[, li, drop = FALSE] + D[, fi, drop = FALSE] %*% R
       if (object@conduct == "bertrand") {
@@ -109,9 +109,9 @@
 # Scaling avoids loss of rank when a high tariff makes one product's demand
 # tiny. Unlike differencing raw profit gradients, it remains informative for
 # near-zero (but positive) imported quantities.
-.coord_retained_response <- function(object, preMerger, subset) {
-  st <- .sk_state(object, preMerger, subset); ix <- which(subset)
-  owner <- st$owner[ix]; r <- .coord_retention(object, preMerger)[ix]
+.coord_retained_response <- function(object, pre, subset) {
+  st <- .sk_state(object, pre, subset); ix <- which(subset)
+  owner <- st$owner[ix]; r <- .coord_retention(object, pre)[ix]
   p <- st$prices[ix]; cost <- st$costs[ix]; mu <- p - cost
   d <- .coord_retained_demand(object, st$prices, subset)
   q <- d$q; s <- d$shares; n <- length(ix)
@@ -162,17 +162,17 @@
   out
 }
 
-.coord_retained_root <- function(object, preMerger, subset) {
+.coord_retained_root <- function(object, pre, subset) {
   n <- length(object@shares)
-  costs <- if (preMerger) object@mcPre else object@mcPost
-  start <- if (preMerger) object@priceStart else object@pricePost
+  costs <- if (pre) object@mcPre else object@mcPost
+  start <- if (pre) object@priceStart else object@pricePost
   if (length(start) != n || any(!is.finite(start[subset])) || any(start[subset] <= 0)) start <- object@prices
   foc <- function(z) {
     p <- rep(NA_real_, n); p[subset] <- exp(z)
     if (any(!is.finite(p[subset]))) return(rep(1e6, sum(subset)))
     tmp <- object
-    if (preMerger) tmp@pricePre <- p else { tmp@pricePost <- p; tmp@subset <- subset }
-    m <- try(.coord_retained_margins(tmp, preMerger, TRUE, subset), silent = TRUE)
+    if (pre) tmp@pricePre <- p else { tmp@pricePost <- p; tmp@subset <- subset }
+    m <- try(.coord_retained_margins(tmp, pre, TRUE, subset), silent = TRUE)
     if (inherits(m, "try-error") || any(!is.finite(m[subset]))) return(rep(1e6, sum(subset)))
     (p[subset] - costs[subset] - m[subset]) / pmax(p[subset], 1)
   }
@@ -255,8 +255,8 @@
   object
 }
 
-.coord_retained_followers <- function(object, leaderActions, preMerger, start, subset) {
-  st <- .sk_state(object, preMerger, subset)
+.coord_retained_followers <- function(object, leaderActions, pre, start, subset) {
+  st <- .sk_state(object, pre, subset)
   active <- which(subset); n <- length(subset)
   li <- which(subset & st$owner %in% st$leaders)
   fi <- which(subset & !(st$owner %in% st$leaders))
@@ -274,8 +274,8 @@
       if (sum(s[active]) >= 1) return(list(residual = rep(1e6, length(fi))))
       p <- object@priceOutside + (log(s / (1 - sum(s[active]))) - object@slopes$meanval) / object@slopes$alpha
     }
-    raw <- .sk_raw_foc(object, a[active], preMerger, subset)[match(fi, active)]
-    scale <- .coord_retention(object, preMerger)[fi] * if (object@conduct == "bertrand") q[fi] else pmax(abs(p[fi]), 1)
+    raw <- .sk_raw_foc(object, a[active], pre, subset)[match(fi, active)]
+    scale <- .coord_retention(object, pre)[fi] * if (object@conduct == "bertrand") q[fi] else pmax(abs(p[fi]), 1)
     list(residual = raw / pmax(scale, .Machine$double.xmin), raw = raw,
       prices = p, quantities = q, choices = a)
   }

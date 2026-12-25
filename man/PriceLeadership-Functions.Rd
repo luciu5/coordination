@@ -189,7 +189,7 @@ With known timing the post-merger game optimizes the markup even if
 ownership is unchanged. To separate a change in conduct from a transaction,
 solve a second scenario with unchanged ownership, costs, leader and coalition
 under the same timing. Compare the two post-state price vectors using
-\code{antitrust::calcPrices(fit, preMerger = FALSE)}. The price leadership
+\code{antitrust::calcPrices(fit, pre = FALSE)}. The price leadership
 vignette illustrates this comparison.
 With BLP, supply demand coefficients and integration information. Mean
 utilities are recovered or reused by antitrust. Without a coalition margin
